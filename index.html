@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TG Auto Control</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+:root {
+  --bg: #050508;
+  --border: rgba(255,255,255,0.08);
+  --purple: #8b5cf6;
+  --blue: #3b82f6;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #050508;
+  color: #e5e7eb;
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.bg-mesh {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(139,92,246,0.15), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(59,130,246,0.12), transparent 40%),
+    radial-gradient(circle at 50% 50%, rgba(139,92,246,0.05), transparent 60%);
+}
+.glass {
+  background: rgba(255,255,255,0.03);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.glass-hover { transition: all 0.2s; }
+.glass-hover:hover {
+  background: rgba(255,255,255,0.05);
+  border-color: rgba(139,92,246,0.3);
+  transform: translateY(-1px);
+}
+.grad-text {
+  background: linear-gradient(135deg, #a78bfa, #60a5fa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.btn-primary, .btn-secondary, .btn-danger {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 20px; border-radius: 10px; font-weight: 600;
+  font-size: 14px; cursor: pointer; transition: all 0.2s;
+  border: none;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6); color: white;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(139,92,246,0.4); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-secondary {
+  background: rgba(255,255,255,0.05); color: #e5e7eb;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.btn-secondary:hover { background: rgba(255,255,255,0.1); border-color: rgba(139,92,246,0.3); }
+.btn-danger {
+  background: rgba(239,68,68,0.15); color: #f87171;
+  border: 1px solid rgba(239,68,68,0.3);
+}
+.btn-danger:hover { background: rgba(239,68,68,0.25); }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+.input, .textarea {
+  width: 100%;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: #e5e7eb;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.input:focus, .textarea:focus {
+  border-color: #8b5cf6; background: rgba(255,255,255,0.06);
+  box-shadow: 0 0 0 3px rgba(139,92,246,0.15);
+}
+.textarea { min-height: 100px; resize: vertical; }
+select.input { cursor: pointer; }
+.sidebar-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: 10px; cursor: pointer;
+  color: #9ca3af; transition: all 0.15s; font-size: 14px;
+  font-weight: 500; text-decoration: none;
+}
+.sidebar-item:hover { background: rgba(255,255,255,0.05); color: #e5e7eb; }
+.sidebar-item.active {
+  background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.15));
+  color: white;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.badge-success { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+.badge-failed, .badge-error { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+.badge-running { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+.badge-paused { background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
+.badge-stopped { background: rgba(156,163,175,0.15); color: #9ca3af; border: 1px solid rgba(156,163,175,0.3); }
+.fade-in { animation: fadeIn 0.3s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: rgba(20,20,30,0.95); border: 1px solid rgba(139,92,246,0.4);
+  padding: 14px 20px; border-radius: 12px; color: #e5e7eb;
+  font-size: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  z-index: 1000; animation: slideIn 0.3s ease-out; max-width: 400px;
+}
+.toast.error { border-color: rgba(239,68,68,0.5); }
+.toast.success { border-color: rgba(34,197,94,0.5); }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; padding: 20px; animation: fadeIn 0.2s;
+}
+.modal-content { max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 28px; animation: scaleIn 0.2s; }
+@keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 10px #4ade80; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+.line-clamp-4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(139,92,246,0.4); }
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div id="app"></div>
+
+<script>
+/* =============================================================
+   TG Auto Control — Complete Frontend (vanilla JS SPA)
+   ============================================================= */
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+
+/* ---------- Utility ---------- */
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0'; el.style.transition = 'opacity 0.3s';
+    setTimeout(() => el.remove(), 300);
+  }, 3500);
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleString([], { month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+function fmtUptime(s) {
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------- API ---------- */
+const API = {
+  async request(path, opts = {}) {
+    const res = await fetch(path, {
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+      ...opts,
+    });
+    if (res.status === 401) {
+      state.user = null; state.page = 'login';
+      render(); throw new Error('Unauthorized');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Request failed');
+    return data;
+  },
+  get: (p) => API.request(p),
+  post: (p, d) => API.request(p, { method: 'POST', body: JSON.stringify(d || {}) }),
+  put: (p, d) => API.request(p, { method: 'PUT', body: JSON.stringify(d || {}) }),
+  del: (p) => API.request(p, { method: 'DELETE' }),
+};
+
+/* ---------- State ---------- */
+const state = {
+  user: null,
+  page: 'dashboard',
+  ws: null,
+  charts: [],
+  data: { stats:{}, schedules:[], groups:[], templates:[], accounts:[], logs:[], analytics:{} },
+  mobileMenu: false,
+};
+
+/* ---------- WebSocket ---------- */
+function connectWS() {
+  if (state.ws) return;
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${proto}//${location.host}/ws`);
+  ws.onopen = () => console.log('WS connected');
+  ws.onmessage = (e) => {
+    try { handleWS(JSON.parse(e.data)); } catch (err) { console.error(err); }
+  };
+  ws.onclose = () => {
+    state.ws = null;
+    if (state.user) setTimeout(connectWS, 3000);
+  };
+  state.ws = ws;
+}
+function handleWS(msg) {
+  if (msg.type === 'delivery') {
+    toast(`${msg.result === 'success' ? '✅' : '❌'} ${msg.group || ''} — ${msg.result}`,
+          msg.result === 'success' ? 'success' : 'error');
+    if (['dashboard','analytics','activity-logs'].includes(state.page)) refreshPage();
+  }
+  if (msg.type === 'schedule_update' || msg.type === 'emergency_stop') {
+    if (['automation','dashboard'].includes(state.page)) refreshPage();
+  }
+}
+
+/* ---------- Navigation ---------- */
+function navigate(page) {
+  state.page = page;
+  window.location.hash = '#' + page;
+  state.mobileMenu = false;
+  render();
+}
+window.addEventListener('hashchange', () => {
+  const p = window.location.hash.slice(1) || 'dashboard';
+  if (p !== state.page) { state.page = p; render(); }
+});
+
+/* ---------- Render dispatcher ---------- */
+function render() {
+  destroyCharts();
+  const app = $('#app');
+  if (!state.user && state.page !== 'login') {
+    state.page = 'login';
+    app.innerHTML = renderLogin();
+    lucide.createIcons(); return;
+  }
+  if (state.page === 'login' && state.user) state.page = 'dashboard';
+  if (state.page === 'login') {
+    app.innerHTML = renderLogin();
+    lucide.createIcons(); return;
+  }
+  app.innerHTML = renderShell();
+  const pc = $('#page-content');
+  switch (state.page) {
+    case 'dashboard': pc.innerHTML = renderDashboard(); break;
+    case 'automation': pc.innerHTML = renderAutomation(); break;
+    case 'groups': pc.innerHTML = renderGroups(); break;
+    case 'messages': pc.innerHTML = renderMessages(); break;
+    case 'analytics': pc.innerHTML = renderAnalytics(); break;
+    case 'activity-logs': pc.innerHTML = renderLogs(); break;
+    case 'accounts': pc.innerHTML = renderAccounts(); break;
+    case 'settings': pc.innerHTML = renderSettings(); break;
+    default: pc.innerHTML = renderDashboard();
+  }
+  lucide.createIcons();
+  afterRender();
+}
+
+async function afterRender() {
+  if (state.page === 'dashboard') await loadDashboard();
+  else if (state.page === 'automation') await loadSchedules();
+  else if (state.page === 'groups') await loadGroups();
+  else if (state.page === 'messages') await loadTemplates();
+  else if (state.page === 'analytics') await loadAnalytics();
+  else if (state.page === 'activity-logs') await loadLogs();
+  else if (state.page === 'accounts') await loadAccounts();
+}
+async function refreshPage() { await afterRender(); }
+
+function destroyCharts() {
+  state.charts.forEach(c => { try { c.destroy(); } catch(e){} });
+  state.charts = [];
+}
+
+/* =============================================================
+   LOGIN
+   ============================================================= */
+function renderLogin() {
+  return `
+  <div class="min-h-screen flex items-center justify-center p-4 relative z-10">
+    <div class="glass modal-content" style="max-width:420px">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4"
+             style="background: linear-gradient(135deg, #8b5cf6, #3b82f6); box-shadow: 0 0 40px rgba(139,92,246,0.4);">
+          <i data-lucide="send" class="w-8 h-8 text-white"></i>
+        </div>
+        <h1 class="text-2xl font-bold grad-text">TG Auto Control</h1>
+        <p class="text-sm text-gray-400 mt-2">Premium Telegram Automation</p>
+      </div>
+      <form onsubmit="handleLogin(event)">
+        <div class="mb-4">
+          <label class="block text-sm text-gray-400 mb-2">Username</label>
+          <input type="text" id="login-username" class="input" placeholder="admin" autocomplete="username" required>
+        </div>
+        <div class="mb-6">
+          <label class="block text-sm text-gray-400 mb-2">Password</label>
+          <input type="password" id="login-password" class="input" placeholder="••••••••" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn-primary w-full" style="justify-content:center">
+          <i data-lucide="log-in" class="w-4 h-4"></i> Sign In
+        </button>
+      </form>
+      <p class="text-xs text-gray-500 text-center mt-6">Authorized access only. All sessions are logged.</p>
+    </div>
+  </div>`;
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const username = $('#login-username').value;
+  const password = $('#login-password').value;
+  try {
+    const res = await API.post('/api/login', { username, password });
+    state.user = res.user;
+    connectWS();
+    navigate('dashboard');
+    toast('Welcome back, ' + res.user.username, 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+/* =============================================================
+   SHELL
+   ============================================================= */
+function renderShell() {
+  const pages = [
+    { id:'dashboard', label:'Dashboard', icon:'layout-dashboard' },
+    { id:'automation', label:'Automation', icon:'zap' },
+    { id:'groups', label:'Groups', icon:'users' },
+    { id:'messages', label:'Messages', icon:'message-square' },
+    { id:'analytics', label:'Analytics', icon:'bar-chart-3' },
+    { id:'activity-logs', label:'Activity Logs', icon:'scroll-text' },
+    { id:'accounts', label:'Accounts', icon:'user-circle' },
+    { id:'settings', label:'Settings', icon:'settings' },
+  ];
+  const nav = pages.map(p => `
+    <a class="sidebar-item ${state.page === p.id ? 'active' : ''}" onclick="navigate('${p.id}')">
+      <i data-lucide="${p.icon}" class="w-4 h-4"></i><span>${p.label}</span>
+    </a>`).join('');
+  return `
+  <div class="min-h-screen flex relative z-10">
+    <aside class="hidden lg:flex flex-col w-64 p-4 border-r"
+           style="border-color: var(--border); background: rgba(5,5,8,0.6); backdrop-filter: blur(20px);">
+      <div class="flex items-center gap-3 px-2 mb-8">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+             style="background: linear-gradient(135deg,#8b5cf6,#3b82f6);">
+          <i data-lucide="send" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="text-sm font-bold grad-text">TG Auto Control</div>
+          <div class="text-xs text-gray-500">Automation Suite</div>
+        </div>
+      </div>
+      <nav class="flex-1 space-y-1">${nav}</nav>
+      <div class="border-t pt-4 mt-4" style="border-color: var(--border);">
+        <div class="flex items-center gap-3 px-2 mb-3">
+          <div class="w-8 h-8 rounded-full flex items-center justify-center"
+               style="background: linear-gradient(135deg,#8b5cf6,#3b82f6);">
+            <span class="text-xs font-bold text-white">${esc(state.user.username[0].toUpperCase())}</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-medium truncate">${esc(state.user.username)}</div>
+            <div class="text-xs text-gray-500">${esc(state.user.role)}</div>
+          </div>
+        </div>
+        <button onclick="handleLogout()" class="sidebar-item w-full">
+          <i data-lucide="log-out" class="w-4 h-4"></i><span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile drawer -->
+    <div id="mobile-drawer" class="hidden fixed inset-0 z-50 lg:hidden">
+      <div class="absolute inset-0 bg-black/70" onclick="navigate(state.page)"></div>
+      <aside class="relative w-64 h-full p-4 overflow-y-auto" style="background:#0a0a12;border-right:1px solid var(--border);">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+               style="background: linear-gradient(135deg,#8b5cf6,#3b82f6);">
+            <i data-lucide="send" class="w-5 h-5 text-white"></i>
+          </div>
+          <div class="text-sm font-bold grad-text">TG Auto Control</div>
+        </div>
+        <nav class="space-y-1">${nav}</nav>
+        <button onclick="handleLogout()" class="sidebar-item w-full mt-4">
+          <i data-lucide="log-out" class="w-4 h-4"></i><span>Logout</span>
+        </button>
+      </aside>
+    </div>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="sticky top-0 z-20 p-4 border-b flex items-center justify-between"
+              style="border-color: var(--border); background: rgba(5,5,8,0.7); backdrop-filter: blur(20px);">
+        <div class="flex items-center gap-3">
+          <button class="lg:hidden btn-secondary btn-sm" onclick="toggleMobileMenu()">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+          <div class="flex items-center gap-2">
+            <div class="live-dot"></div>
+            <span class="text-sm text-gray-400">Live</span>
+          </div>
+        </div>
+        <div class="text-sm text-gray-400 hidden sm:block">${fmtDate(new Date().toISOString())}</div>
+      </header>
+      <main id="page-content" class="p-4 lg:p-8 flex-1"></main>
+    </div>
+  </div>`;
+}
+
+function toggleMobileMenu() {
+  const d = document.getElementById('mobile-drawer');
+  if (d) d.classList.toggle('hidden');
+}
+
+async function handleLogout() {
+  try { await API.post('/api/logout'); } catch(e){}
+  state.user = null;
+  if (state.ws) { state.ws.close(); state.ws = null; }
+  navigate('login');
+}
+
+/* =============================================================
+   DASHBOARD
+   ============================================================= */
+function renderDashboard() {
+  const cards = [
+    ['total_messages','Total Messages','send'],
+    ['success','Successful','check-circle'],
+    ['failed','Failed','x-circle'],
+    ['active_schedules','Active Schedules','play'],
+    ['paused_schedules','Paused','pause'],
+    ['connected_accounts','Accounts','user-check'],
+    ['total_groups','Groups','users'],
+    ['uptime_seconds','Uptime','clock'],
+  ];
+  return `
+  <div class="max-w-7xl mx-auto space-y-6 fade-in">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <h1 class="text-2xl font-bold grad-text">Dashboard</h1>
+        <p class="text-sm text-gray-400 mt-1">Live overview of your Telegram automation</p>
+      </div>
+      <button onclick="refreshPage()" class="btn-secondary btn-sm">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh
+      </button>
+    </div>
+
+    <div id="emergency-banner" class="hidden glass p-4" style="border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.08);">
+      <div class="flex items-center gap-3">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-red-400"></i>
+        <span class="text-sm text-red-300"><strong>Emergency Stop is active.</strong> All schedules are paused. Go to Settings to clear.</span>
+      </div>
+    </div>
+
+    <div id="stats-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      ${cards.map(([key,label,icon]) => `
+        <div class="glass glass-hover p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs text-gray-500 uppercase tracking-wider">${label}</span>
+            <i data-lucide="${icon}" class="w-4 h-4 text-purple-400"></i>
+          </div>
+          <div class="text-2xl font-bold" id="stat-${key}">—</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="glass p-6">
+        <h3 class="font-semibold mb-4">Messages per Hour (last 24h)</h3>
+        <div style="height:200px"><canvas id="chart-hourly"></canvas></div>
+      </div>
+      <div class="glass p-6">
+        <h3 class="font-semibold mb-4">Daily Delivery (last 7 days)</h3>
+        <div style="height:200px"><canvas id="chart-daily"></canvas></div>
+      </div>
+    </div>
+
+    <div class="glass p-6">
+      <h3 class="font-semibold mb-4">Recent Activity</h3>
+      <div id="recent-logs" class="space-y-2"></div>
+    </div>
+  </div>`;
+}
+
+async function loadDashboard() {
+  try {
+    const [stats, analytics, logs] = await Promise.all([
+      API.get('/api/stats'),
+      API.get('/api/analytics?days=7'),
+      API.get('/api/logs?limit=10'),
+    ]);
+    state.data.stats = stats;
+    state.data.analytics = analytics;
+    state.data.logs = logs;
+
+    Object.keys(stats).forEach(k => {
+      const el = document.getElementById('stat-' + k);
+      if (el) el.textContent = k === 'uptime_seconds' ? fmtUptime(stats[k]) : stats[k];
+    });
+    if (stats.emergency_stop) {
+      const b = document.getElementById('emergency-banner');
+      if (b) b.classList.remove('hidden');
+    }
+    drawHourlyChart(analytics.hourly || []);
+    drawDailyChart(analytics.daily || []);
+
+    const logEl = document.getElementById('recent-logs');
+    if (logEl) {
+      logEl.innerHTML = logs.length ? logs.map(l => `
+        <div class="flex items-center gap-3 py-2 border-b last:border-0" style="border-color: var(--border);">
+          <span class="badge badge-${l.result}">${l.result}</span>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm truncate">${esc(l.group_title || 'Unknown group')}</div>
+            <div class="text-xs text-gray-500 truncate">${esc(l.message_preview || '')}</div>
+          </div>
+          <div class="text-xs text-gray-500 whitespace-nowrap">${fmtDate(l.created_at)}</div>
+        </div>
+      `).join('') : '<p class="text-sm text-gray-500">No activity yet</p>';
+    }
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+function drawHourlyChart(data) {
+  const ctx = document.getElementById('chart-hourly');
+  if (!ctx) return;
+  const chart = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: data.map(d => d.hour),
+      datasets:[{ label:'Messages', data: data.map(d => d.count),
+        borderColor:'#a78bfa', backgroundColor:'rgba(139,92,246,0.15)',
+        fill:true, tension:0.4, pointRadius:2,
+        pointBackgroundColor:'#8b5cf6', pointBorderColor:'#fff' }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ ticks:{ color:'#9ca3af', font:{ size:10 }, maxTicksLimit:12 }, grid:{ color:'rgba(255,255,255,0.05)' } },
+        y:{ ticks:{ color:'#9ca3af', stepSize:1 }, grid:{ color:'rgba(255,255,255,0.05)' }, beginAtZero:true }
+      }
+    }
+  });
+  state.charts.push(chart);
+}
+
+function drawDailyChart(data) {
+  const ctx = document.getElementById('chart-daily');
+  if (!ctx) return;
+  const chart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: data.map(d => d.date),
+      datasets:[
+        { label:'Success', data: data.map(d => d.success), backgroundColor:'#22c55e', borderRadius:6 },
+        { label:'Failed', data: data.map(d => d.failed), backgroundColor:'#ef4444', borderRadius:6 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:'#9ca3af', font:{ size:11 } } } },
+      scales:{
+        x:{ ticks:{ color:'#9ca3af', font:{ size:10 } }, grid:{ display:false }, stacked:true },
+        y:{ ticks:{ color:'#9ca3af', stepSize:1 }, grid:{ color:'rgba(255,255,255,0.05)' }, stacked:true, beginAtZero:true }
+      }
+    }
+  });
+  state.charts.push(chart);
+}
+
+/* =============================================================
+   AUTOMATION
+   ============================================================= */
+function renderAutomation() {
+  return `
+  <div class="max-w-7xl mx-auto space-y-6 fade-in">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <h1 class="text-2xl font-bold grad-text">Automation Schedules</h1>
+        <p class="text-sm text-gray-400 mt-1">Create and manage your message schedules</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="openScheduleModal()" class="btn-primary btn-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i> New Schedule
+        </button>
+        <button onclick="emergencyStop()" class="btn-danger btn-sm">
+          <i data-lucide="alert-triangle" class="w-4 h-4"></i> Emergency Stop
+        </button>
+      </div>
+    </div>
+    <div id="schedules-list" class="space-y-3"></div>
+    <div id="modal-container"></div>
+  </div>`;
+}
+
+async function loadSchedules() {
+  try {
+    const [schedules, groups, accounts, templates] = await Promise.all([
+      API.get('/api/schedules'),
+      API.get('/api/groups'),
+      API.get('/api/accounts'),
+      API.get('/api/templates'),
+    ]);
+    state.data.schedules = schedules;
+    state.data.groups = groups;
+    state.data.accounts = accounts;
+    state.data.templates = templates;
+    const list = document.getElementById('schedules-list');
+    if (!list) return;
+    if (!schedules.length) {
+      list.innerHTML = `<div class="glass p-8 text-center">
+        <i data-lucide="inbox" class="w-12 h-12 mx-auto text-gray-600 mb-3"></i>
+        <p class="text-gray-400">No schedules yet. Create your first one!</p>
+      </div>`;
+      lucide.createIcons(); return;
+    }
+    list.innerHTML = schedules.map(s => `
+      <div class="glass glass-hover p-5">
+        <div class="flex items-start justify-between gap-4 flex-wrap">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-2">
+              <h3 class="font-semibold truncate">${esc(s.name)}</h3>
+              <span class="badge badge-${s.status}">${s.status}</span>
+            </div>
+            <div class="text-sm text-gray-400 space-y-1">
+              <div><i data-lucide="users" class="w-3 h-3 inline mr-1"></i>${esc(s.group_title || 'No group')}</div>
+              <div><i data-lucide="clock" class="w-3 h-3 inline mr-1"></i>Every ${s.interval_seconds}s</div>
+              <div><i data-lucide="message-square" class="w-3 h-3 inline mr-1"></i>${esc((s.message_text || '').slice(0, 60))}${(s.message_text || '').length > 60 ? '…' : ''}</div>
+              ${s.next_run_at ? `<div><i data-lucide="play" class="w-3 h-3 inline mr-1"></i>Next: ${fmtDate(s.next_run_at)}</div>` : ''}
+              ${s.last_run_at ? `<div><i data-lucide="check" class="w-3 h-3 inline mr-1"></i>Last: ${fmtDate(s.last_run_at)}</div>` : ''}
+            </div>
+          </div>
+          <div class="flex flex-col gap-2">
+            ${s.status !== 'running' ? `<button onclick="scheduleAction(${s.id}, '${s.status === 'paused' ? 'resume' : 'start'}')" class="btn-primary btn-sm"><i data-lucide="play" class="w-3 h-3"></i> ${s.status === 'paused' ? 'Resume' : 'Start'}</button>` : ''}
+            ${s.status === 'running' ? `<button onclick="scheduleAction(${s.id}, 'pause')" class="btn-secondary btn-sm"><i data-lucide="pause" class="w-3 h-3"></i> Pause</button>` : ''}
+            ${s.status !== 'stopped' ? `<button onclick="scheduleAction(${s.id}, 'stop')" class="btn-secondary btn-sm"><i data-lucide="square" class="w-3 h-3"></i> Stop</button>` : ''}
+            <button onclick="openScheduleModal(${s.id})" class="btn-secondary btn-sm"><i data-lucide="edit-2" class="w-3 h-3"></i> Edit</button>
+            <button onclick="deleteSchedule(${s.id})" class="btn-danger btn-sm"><i data-lucide="trash-2" class="w-3 h-3"></i> Delete</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+    lucide.createIcons();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function scheduleAction(id, action) {
+  try {
+    await API.post(`/api/schedules/${id}/${action}`);
+    toast(`Schedule ${action}ed`, 'success');
+    await loadSchedules();
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function deleteSchedule(id) {
+  if (!confirm('Delete this schedule?')) return;
+  try { await API.del(`/api/schedules/${id}`); toast('Deleted', 'success'); await loadSchedules(); }
+  catch (err) { toast(err.message, 'error'); }
+}
+async function emergencyStop() {
+  if (!confirm('This will pause ALL running schedules. Continue?')) return;
+  try { await API.post('/api/emergency-stop?activate=true'); toast('Emergency stop activated', 'success'); await loadSchedules(); }
+  catch (err) { toast(err.message, 'error'); }
+}
+
+function openScheduleModal(id = null) {
+  const schedule = id ? state.data.schedules.find(s => s.id === id) : null;
+  const groups = state.data.groups, templates = state.data.templates, accounts = state.data.accounts;
+  const modal = document.getElementById('modal-container');
+  if (!modal) { toast('Modal container missing', 'error'); return; }
+  modal.innerHTML = `
+  <div class="modal-backdrop" onclick="closeModal()">
+    <div class="glass modal-content" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl font-bold">${schedule ? 'Edit' : 'New'} Schedule</h2>
+        <button onclick="closeModal()" class="btn-secondary btn-sm"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="saveSchedule(event, ${schedule ? schedule.id : 'null'})">
+        <div class="space-y-4">
+          <div>
+            <label class="text-sm text-gray-400">Name</label>
+            <input class="input mt-1" id="s-name" value="${esc(schedule?.name || '')}" required>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="text-sm text-gray-400">Account</label>
+              <select class="input mt-1" id="s-account" required>
+                <option value="">Select...</option>
+                ${accounts.map(a => `<option value="${a.id}" ${schedule?.account_id === a.id ? 'selected' : ''}>${esc(a.name)} ${a.is_active ? '✓' : '(offline)'}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="text-sm text-gray-400">Group</label>
+              <select class="input mt-1" id="s-group" required>
+                <option value="">Select...</option>
+                ${groups.map(g => `<option value="${g.id}" ${schedule?.group_id === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="text-sm text-gray-400">Template (optional)</label>
+            <select class="input mt-1" id="s-template">
+              <option value="">— Custom message —</option>
+              ${templates.map(t => `<option value="${t.id}" ${schedule?.template_id === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-sm text-gray-400">Message Text</label>
+            <textarea class="textarea mt-1" id="s-message" required>${esc(schedule?.message_text || '')}</textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-sm text-gray-400">Interval (s, min 60)</label>
+              <input type="number" class="input mt-1" id="s-interval" value="${schedule?.interval_seconds || 60}" min="60" required>
+            </div>
+            <div>
+              <label class="text-sm text-gray-400">Timezone</label>
+              <input class="input mt-1" id="s-tz" value="${esc(schedule?.timezone || 'UTC')}">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-sm text-gray-400">Start (optional)</label>
+              <input type="datetime-local" class="input mt-1" id="s-start" value="${schedule?.start_date ? schedule.start_date.slice(0,16) : ''}">
+            </div>
+            <div>
+              <label class="text-sm text-gray-400">End (optional)</label>
+              <input type="datetime-local" class="input mt-1" id="s-end" value="${schedule?.end_date ? schedule.end_date.slice(0,16) : ''}">
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 mt-6">
+          <button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">${schedule ? 'Save' : 'Create'}</button>
+        </div>
+      </form>
+    </div>
+  </div>`;
+  lucide.createIcons();
+}
+function closeModal() { const m = document.getElementById('modal-container'); if (m) m.innerHTML = ''; }
+
+async function saveSchedule(e, id) {
+  e.preventDefault();
+  const data = {
+    name: $('#s-name').value,
+    account_id: parseInt($('#s-account').value),
+    group_id: parseInt($('#s-group').value),
+    template_id: $('#s-template').value ? parseInt($('#s-template').value) : null,
+    message_text: $('#s-message').value,
+    interval_seconds: parseInt($('#s-interval').value),
+    start_date: $('#s-start').value || null,
+    end_date: $('#s-end').value || null,
+    timezone: $('#s-tz').value || 'UTC',
+  };
+  try {
+    if (id) await API.put(`/api/schedules/${id}`, data);
+    else await API.post('/api/schedules', data);
+    toast('Schedule saved', 'success');
+    closeModal(); await loadSchedules();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+/* =============================================================
+   GROUPS
+   ============================================================= */
+function renderGroups() {
+  return `
+  <div class="max-w-7xl mx-auto space-y-6 fade-in">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <h1 class="text-2xl font-bold grad-text">Groups</h1>
+        <p class="text-sm text-gray-400 mt-1">Authorized Telegram groups where you can post</p>
+      </div>
+      <button onclick="openGroupModal()" class="btn-primary btn-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> Add Group
+      </button>
+    </div>
+    <div id="groups-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <div id="modal-container"></div>
+  </div>`;
+}
+
+async function loadGroups() {
+  try {
+    const [groups, accounts] = await Promise.all([API.get('/api/groups'), API.get('/api/accounts')]);
+    state.data.groups = groups; state.data.accounts = accounts;
+    const list = document.getElementById('groups-list');
+    if (!list) return;
+    if (!groups.length) {
+      list.innerHTML = `<div class="glass p-8 text-center col-span-full">
+        <i data-lucide="users" class="w-12 h-12 mx-auto text-gray-600 mb-3"></i>
+        <p class="text-gray-400">No groups configured yet. Add manually or sync from an account.</p>
+      </div>`;
+      lucide.createIcons(); return;
+    }
+    list.innerHTML = groups.map(g => `
+      <div class="glass glass-hover p-5">
+        <div class="flex items-start justify-between mb-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+               style="background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.2));">
+            <i data-lucide="users" class="w-5 h-5 text-purple-400"></i>
+          </div>
+          ${g.can_post ? '<span class="badge badge-success">Can Post</span>' : '<span class="badge badge-failed">Read Only</span>'}
+        </div>
+        <h3 class="font-semibold truncate">${esc(g.title)}</h3>
+        <div class="text-xs text-gray-500 mt-1">ID: ${esc(g.group_id)}</div>
+        <div class="text-xs text-gray-500 mt-3">Account: ${esc(g.account_name)}</div>
+        ${g.last_activity ? `<div class="text-xs text-gray-500 mt-1">Last: ${fmtDate(g.last_activity)}</div>` : ''}
+        <button onclick="deleteGroup(${g.id})" class="btn-danger btn-sm w-full mt-4 justify-center">
+          <i data-lucide="trash-2" class="w-3 h-3"></i> Remove
+        </button>
+      </div>`).join('');
+    lucide.createIcons();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function deleteGroup(id) {
+  if (!confirm('Remove this group?')) return;
+  try { await API.del(`/api/groups/${id}`); toast('Removed', 'success'); await loadGroups(); }
+  catch (err) { toast(err.message, 'error'); }
+}
+
+function openGroupModal() {
+  const accounts = state.data.accounts;
+  const modal = document.getElementById('modal-container');
+  if (!modal) return;
+  modal.innerHTML = `
+  <div class="modal-backdrop" onclick="closeModal()">
+    <div class="glass modal-content" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl font-bold">Add Group</h2>
+        <button onclick="closeModal()" class="btn-secondary btn-sm"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="saveGroup(event)">
+        <div class="space-y-4">
+          <div>
+            <label class="text-sm text-gray-400">Account</label>
+            <select class="input mt-1" id="g-account" required>
+              <option value="">Select...</option>
+              ${accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-sm text-gray-400">Group ID (e.g., -1001234567890)</label>
+            <input class="input mt-1" id="g-id" required>
+          </div>
+          <div>
+            <label class="text-sm text-gray-400">Title</label>
+            <input class="input mt-1" id="g-title" required>
+          </div>
+          <div>
+            <label class="text-sm text-gray-400">Username (optional)</label>
+            <input class="input mt-1" id="g-username" placeholder="@channelname">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 mt-6">
+          <button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>`;
+  lucide.createIcons();
+}
+async function saveGroup(e) {
+  e.preventDefault();
+  try {
+    await API.post('/api/groups', {
+      account_id: parseInt($('#g-account').value),
+      group_id: $('#g-id').value,
+      title: $('#g-title').value,
+      username: $('#g-username').value || null,
+    });
+    toast('Group added', 'success'); closeModal(); await loadGroups();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+/* =============================================================
+   MESSAGES / TEMPLATES
+   ============================================================= */
+function renderMessages() {
+  return `
+  <div class="max-w-7xl mx-auto space-y-6 fade-in">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <h1 class="text-2xl font-bold grad-text">Message Templates</h1>
+        <p class="text-sm text-gray-400 mt-1">Reusable announcement templates</p>
+      </div>
+      <button onclick="openTemplateModal()" class="btn-primary btn-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> New Template
+      </button>
+    </div>
+    <div id="templates-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    <div id="modal-container"></div>
+  </div>`;
+}
+
+async function loadTemplates() {
+  try {
+    const templates = await API.get('/api/templates');
+    state.data.templates = templates;
+    const list = document.getElementById('templates-list');
+    if (!list) return;
+    if (!templates.length) {
+      list.innerHTML = `<div class="glass p-8 text-center col-span-full">
+        <i data-lucide="message-square" class="w-12 h-12 mx-auto text-gray-600 mb-3"></i>
+        <p class="text-gray-400">No templates yet</p>
+      </div>`;
+      lucide.createIcons(); return;
+    }
+    list.innerHTML = templates.map(t => `
+      <div class="glass glass-hover p-5">
+        <div class="flex items-start justify-between mb-3">
+          <h3 class="font-semibold">${esc(t.name)}</h3>
+          ${t.is_draft ? '<span class="badge badge-stopped">Draft</span>' : '<span class="badge badge-success">Saved</span>'}
+        </div>
+        <p class="text-sm text-gray-400 line-clamp-4 mb-3 whitespace-pre-wrap">${esc(t.content)}</p>
+        <div class="flex gap-2">
+          <button onclick="openTemplateModal(${t.id})" class="btn-secondary btn-sm flex-1 justify-center">
+            <i data-lucide="edit-2" class="w-3 h-3"></i> Edit
+          </button>
+          <button onclick="deleteTemplate(${t.id})" class="btn-danger btn-sm flex-1 justify-center">
+            <i data-lucide="trash-2" class="w-3 h-3"></i> Delete
+          </button>
+        </div>
+      </div>`).join('');
+    lucide.createIcons();
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function deleteTemplate(id) {
+  if (!confirm('Delete this template?')) return;
+  try { await API.del(`/api/templates/${id}`); toast('Deleted', 'success'); await loadTemplates(); }
+  catch (err) { toast(err.message, 'error'); }
+}
+function openTemplateModal(id = null) {
+  const t = id ? state.data.templates.find(x => x.id === id) : null;
+  const modal = document.getElementById('modal-container');
+  if (!modal) return;
+  modal.innerHTML = `
+  <div class="modal-backdrop" onclick="closeModal()">
+    <div class="glass modal-content" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl font-bold">${t ? 'Edit' : 'New'} Template</h2>
+        <button onclick="closeModal()" class="btn-secondary btn-sm"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="saveTemplate(event, ${id})">
+        <div class="space-y-4">
+          <div>
+            <label class="text-sm text-gray-400">Name</label>
+            <input class="input mt-1" id="t-name" value="${esc(t?.name || '')}" required>
+          </div>
+          <div>
+            <label class="text-sm text-gray-400">Content</label>
+            <textarea class="textarea mt-1" id="t-content" required>${esc(t?.content || '')}</textarea>
+          </div>
+          <label class="flex items-center gap-2 text-sm text-gray-400">
+            <input type="checkbox" id="t-draft" ${t?.is_draft ? 'checked' : ''}>
+            Save as draft
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 mt-6">
+          <button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">${t ? 'Save' : 'Create'}</button>
+        </div>
+      </form>
+    </div>
+  </div>`;
+  lucide.createIcons();
+}
+async function saveTemplate(e, id) {
+  e.preventDefault();
+  const data = {
+    name: $('#t-name').value,
+    content: $('#t-content').value,
+    is_draft: $('#t-draft').checked,
+  };
+  try {
+    if (id) await API.put(`/api/templates/${id}`, data);
+    else await API.post('/api/templates', data);
+    toast('Saved', 'success'); closeModal(); await loadTemplates();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+/* =============================================================
+   ANALYTICS
+   ============================================================= */
+function renderAnalytics() {
+  return `
+  <div class="max-w-7xl mx-auto space-y-6 fade-in">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <h1 class="text-2xl font-bold grad-text">Analytics</h1>
+        <p class="text-sm text-gray-400 mt-1">Performance metrics and trends</p>
+      </div>
+      <select class="input" style="width:auto" id="analytics-days" onchange="loadAnalytics()">
+        <option value="1">Today</option>
+        <option value="7" selected>Last 7 days</option>
+        <option value="30">Last 30 days</option>
+      </select>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="glass p-6">
+        <h3 class="font-semibold mb-4">Daily Delivery</h3>
+        <div style="height:220px"><canvas id="chart-analytics-daily"></canvas></div>
+      </div>
+      <div class="glass p-6">
+        <h3 class="font-semibold mb-4">Hourly Activity (24h)</h3>
+        <div style="height:220px"><canvas id="chart-analytics-hourly"></canvas></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function loadAnalytics() {
+  try {
+    const days = parseInt(document.getElementById('analytics-days')?.value || '7');
+    const data = await API.get(`/api/analytics?days=${days}`);
+    destroyCharts();
+    const ctx1 = document.getElementById('chart-analytics-daily');
+    if (ctx1) {
+      const c1 = new Chart(ctx1, {
+        type:'bar',
+        data:{ labels: data.daily.map(d => d.date), datasets:[
+          { label:'Success', data: data.daily.map(d => d.success), backgroundColor:'#22c55e', borderRadius:6 },
+          { label:'Failed', data: data.daily.map(d => d.failed), backgroundColor:'#ef4444', borderRadius:6 }
+        ]},
+        options:{ responsive:true, maintainAspectRatio:false,
+          plugins:{ legend:{ labels:{ color:'#9ca3af' } } },
+          scales:{
+            x:{ ticks:{ color:'#9ca3af' }, grid:{ display:false } },
+            y:{ ticks:{ color:'#9ca3af', stepSize:1 }, grid:{ color:'rgba(255,255,255,0.05)' }, beginAtZero:true }
+          }
+        }
+      });
+      state.charts.push(c1);
+    }
+    const ctx2 = document.getElementById('chart-analytics-hourly');
+    if (ctx2) {
+      const c2 = new Chart(ctx2, {
+        type:'line',
+        data:{ labels: data.hourly.map(d => d.hour), datasets:[{
+          label:'Messages', data: data.hourly.map(d => d.count),
+          borderColor:'#a78bfa', backgroundColor:'rgba(139,92,246,0.15)',
+          fill:true, tension:0.4, pointRadius:2
+        }]},
+        options:{ responsive:true, maintainAspectRatio:false,
+          plugins:{ legend:{ display:false } },
+          scales:{
+            x:{ ticks:{ color:'#9ca3af', font:{ size:10 }, maxTicksLimit:12 }, grid:{ color:'rgba(255,255,255,0.05)' } },
+            y:{ ticks:{ color:'#9ca3af', stepSize:1 }, grid:{ color:'rgba(255,255,255,0.05)' }, beginAtZero:true }
+          }
+        }
+      });
+      state.charts.push(c2);
+    }
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+/* =============================================================
+   ACTIVITY LOGS
+   ============================================================= */
+function renderLogs() {
+  return `
+  <div class="max-w-7xl mx-auto space-y-6 fade-in">
+    <div>
+      <h1 class="text-2xl font-bold grad-text">Activity Logs</h1>
+      <p class="text-sm text-gray-400 mt-1">Delivery history and diagnostics</p>
+    </div>
+    <div class="glass p-4 flex flex-wrap gap-3">
+      <input class="input flex-1" style="min-width:200px" id="log-search" placeholder="Search messages..." oninput="loadLogs()">
+      <select class="input" style="width:auto" id="log-result" onchange="loadLogs()">
+        <option value="">All Results</option>
+        <option value="success">Success</option>
+        <option value="failed">Failed</option>
+      </select>
+      <select class="input" style="width:auto" id="log-days" onchange="loadLogs()">
+        <option value="">All Time</option>
+        <option value="1">Today</option>
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+      </select>
+    </div>
+    <div id="logs-list" class="glass overflow-hidden"></div>
+  </div>`;
+}
+
+async function loadLogs() {
+  try {
+    const search = document.getElementById('log-search')?.value || '';
+    const result = document.getElementById('log-result')?.value || '';
+    const days = document.getElementById('log-days')?.value || '';
+    let url = '/api/logs?limit=200';
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    if (result) url += `&result=${result}`;
+    if (days) url += `&days=${days}`;
+    const logs = await API.get(url);
+    state.data.logs = logs;
+    const list = document.getElementById('logs-list');
+    if (!list) return;
+    if (!logs.length) {
+      list.innerHTML = `<div class="p-8 text-center text-gray-400">
+        <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 text-gray-600"></i>No logs found</div>`;
+      lucide.createIcons(); return;
+    }
+    list.innerHTML = `
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="border-b" style="border-color: var(--border);">
+            <tr class="text-left text-gray-400">
+              <th class="p-3">Time</th>
+              <th class="p-3">Result</th>
+              <th class="p-3">Group</th>
+              <th class="p-3">Message</th>
+              <th class="p-3">Error</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${logs.map(l => `
+              <tr class="border-b last:border-0" style="border-color: var(--border);">
+                <td class="p-3 text-xs text-gray-400 whitespace-nowrap">${fmtDate(l.created_at)}</td>
+                <td class="p-3"><span class="badge badge-${l.result}">${l.result}</span></td>
+                <td class="p-3 text-gray-300">${esc(l.group_title || '—')}</td>
+                <td class="p-3 text-gray-400 max-w-md truncate">${esc(l.message_preview || '')}</td>
+                <td class="p-3 text-xs text-red-400 max-w-xs truncate">${esc(l.error || '')}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>`;
+    lucide.createIcons();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+/* =============================================================
+   ACCOUNTS
+   ============================================================= */
+function renderAccounts() {
+  return `
+  <div class="max-w-7xl mx-auto space-y-6 fade-in">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <h1 class="text-2xl font-bold grad-text">Telegram Accounts</h1>
+        <p class="text-sm text-gray-400 mt-1">Manage authorized user accounts</p>
+      </div>
+      <button onclick="openAccountModal()" class="btn-primary btn-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i> Add Account
+      </button>
+    </div>
+    <div id="accounts-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    <div id="modal-container"></div>
+  </div>`;
+}
+
+async function loadAccounts() {
+  try {
+    const accounts = await API.get('/api/accounts');
+    state.data.accounts = accounts;
+    const list = document.getElementById('accounts-list');
+    if (!list) return;
+    if (!accounts.length) {
+      list.innerHTML = `<div class="glass p-8 text-center col-span-full">
+        <i data-lucide="user-circle" class="w-12 h-12 mx-auto text-gray-600 mb-3"></i>
+        <p class="text-gray-400">No accounts configured</p>
+      </div>`;
+      lucide.createIcons(); return;
+    }
+    list.innerHTML = accounts.map(a => `
+      <div class="glass glass-hover p-5">
+        <div class="flex items-start justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center"
+                 style="background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.2));">
+              <i data-lucide="user" class="w-6 h-6 text-purple-400"></i>
+            </div>
+            <div>
+              <h3 class="font-semibold">${esc(a.name)}</h3>
+              <div class="text-xs text-gray-500">${esc(a.phone || 'No phone')}</div>
+            </div>
+          </div>
+          ${a.is_active ? '<span class="badge badge-success">Connected</span>' : '<span class="badge badge-stopped">Offline</span>'}
+        </div>
+        ${a.last_error ? `<div class="text-xs text-red-400 mb-3">${esc(a.last_error)}</div>` : ''}
+        <div class="text-xs text-gray-500 mb-3">Connected: ${fmtDate(a.connected_at)}</div>
+        <div class="flex gap-2">
+          <button onclick="syncGroups(${a.id})" class="btn-secondary btn-sm flex-1 justify-center">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i> Sync Groups
+          </button>
+          <button onclick="deleteAccount(${a.id})" class="btn-danger btn-sm flex-1 justify-center">
+            <i data-lucide="trash-2" class="w-3 h-3"></i> Remove
+          </button>
+        </div>
+      </div>`).join('');
+    lucide.createIcons();
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function deleteAccount(id) {
+  if (!confirm('Remove this account? Its session will be cleared.')) return;
+  try { await API.del(`/api/accounts/${id}`); toast('Removed', 'success'); await loadAccounts(); }
+  catch (err) { toast(err.message, 'error'); }
+}
+async function syncGroups(id) {
+  try {
+    const r = await API.post(`/api/groups/sync/${id}`);
+    toast(`Synced ${r.total} groups (${r.added} new)`, 'success');
+    navigate('groups');
+  } catch (err) { toast(err.message, 'error'); }
+}
+function openAccountModal() {
+  const modal = document.getElementById('modal-container');
+  if (!modal) return;
+  modal.innerHTML = `
+  <div class="modal-backdrop" onclick="closeModal()">
+    <div class="glass modal-content" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl font-bold">Add Telegram Account</h2>
+        <button onclick="closeModal()" class="btn-secondary btn-sm"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="mb-4 p-3 rounded-lg" style="background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.3);">
+        <p class="text-xs text-purple-300">
+          <strong>Session generation:</strong> Use Telethon's
+          <code>StringSession().save()</code> after <code>client.start()</code> to get a session string.
+          It is encrypted at rest with your SESSION_SECRET.
+        </p>
+      </div>
+      <form onsubmit="saveAccount(event)">
+        <div class="space-y-4">
+          <div>
+            <label class="text-sm text-gray-400">Account Name</label>
+            <input class="input mt-1" id="a-name" required>
+          </div>
+          <div>
+            <label class="text-sm text-gray-400">Phone</label>
+            <input class="input mt-1" id="a-phone" placeholder="+1234567890">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-sm text-gray-400">API ID</label>
+              <input type="number" class="input mt-1" id="a-apiid" required>
+            </div>
+            <div>
+              <label class="text-sm text-gray-400">API Hash</label>
+              <input class="input mt-1" id="a-apihash" required>
+            </div>
+          </div>
+          <div>
+            <label class="text-sm text-gray-400">Session String</label>
+            <textarea class="textarea mt-1" id="a-session" required placeholder="Paste Telethon StringSession here"></textarea>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 mt-6">
+          <button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">Add Account</button>
+        </div>
+      </form>
+    </div>
+  </div>`;
+  lucide.createIcons();
+}
+async function saveAccount(e) {
+  e.preventDefault();
+  try {
+    await API.post('/api/accounts', {
+      name: $('#a-name').value,
+      phone: $('#a-phone').value,
+      api_id: parseInt($('#a-apiid').value),
+      api_hash: $('#a-apihash').value,
+      session_string: $('#a-session').value,
+    });
+    toast('Account added — connecting...', 'success');
+    closeModal(); await loadAccounts();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+/* =============================================================
+   SETTINGS
+   ============================================================= */
+function renderSettings() {
+  return `
+  <div class="max-w-4xl mx-auto space-y-6 fade-in">
+    <div>
+      <h1 class="text-2xl font-bold grad-text">Settings</h1>
+      <p class="text-sm text-gray-400 mt-1">System configuration</p>
+    </div>
+    <div class="glass p-6">
+      <h3 class="font-semibold mb-4">System Information</h3>
+      <div class="space-y-3 text-sm">
+        <div class="flex justify-between py-2 border-b" style="border-color: var(--border);">
+          <span class="text-gray-400">Minimum Interval</span>
+          <span>60 seconds (enforced)</span>
+        </div>
+        <div class="flex justify-between py-2 border-b" style="border-color: var(--border);">
+          <span class="text-gray-400">Scheduler Tick</span>
+          <span>Every 5 seconds</span>
+        </div>
+        <div class="flex justify-between py-2 border-b" style="border-color: var(--border);">
+          <span class="text-gray-400">Logged in as</span>
+          <span>${esc(state.user.username)}</span>
+        </div>
+        <div class="flex justify-between py-2">
+          <span class="text-gray-400">Emergency Stop</span>
+          <span id="emerg-status" class="badge badge-stopped">checking...</span>
+        </div>
+      </div>
+    </div>
+    <div class="glass p-6">
+      <h3 class="font-semibold mb-4">Emergency Controls</h3>
+      <p class="text-sm text-gray-400 mb-4">
+        Emergency Stop pauses all running schedules immediately. Use it if something goes wrong.
+        Clearing it re-enables starting schedules but does not auto-start them.
+      </p>
+      <div class="flex gap-2 flex-wrap">
+        <button onclick="emergencyStop()" class="btn-danger">
+          <i data-lucide="alert-triangle" class="w-4 h-4"></i> Activate Emergency Stop
+        </button>
+        <button onclick="clearEmergency()" class="btn-secondary">
+          <i data-lucide="check-circle" class="w-4 h-4"></i> Clear Emergency Stop
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+async function clearEmergency() {
+  try { await API.post('/api/emergency-stop?activate=false'); toast('Emergency stop cleared', 'success'); refreshSettingsStatus(); }
+  catch (err) { toast(err.message, 'error'); }
+}
+async function refreshSettingsStatus() {
+  try {
+    const s = await API.get('/api/stats');
+    const el = document.getElementById('emerg-status');
+    if (el) {
+      el.textContent = s.emergency_stop ? 'ACTIVE' : 'OFF';
+      el.className = 'badge ' + (s.emergency_stop ? 'badge-failed' : 'badge-success');
+    }
+  } catch(e) {}
+}
+
+/* =============================================================
+   BOOTSTRAP
+   ============================================================= */
+async function bootstrap() {
+  try {
+    const user = await API.get('/api/me');
+    state.user = user;
+    connectWS();
+    const p = window.location.hash.slice(1) || 'dashboard';
+    state.page = p === 'login' ? 'dashboard' : p;
+  } catch (err) {
+    state.page = 'login';
+  }
+  render();
+  if (state.page === 'settings') {
+    setTimeout(refreshSettingsStatus, 300);
+  }
+}
+
+lucide.createIcons();
+bootstrap();
+</script>
+</body>
+</html>
