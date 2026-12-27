@@ -42,6 +42,7 @@ HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "8000"))
 MIN_INTERVAL = 60
 APP_START = datetime.utcnow()
+ACCOUNT_TAG = "@iRelatable"
 
 # ─── Crypto ───────────────────────────────────────────────────────────
 pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -57,6 +58,12 @@ def dec(s: str) -> str:
     if not s: return ""
     try: return FERNET.decrypt(s.encode()).decode()
     except Exception: return s
+
+def with_tag(name: str) -> str:
+    name = (name or '').strip()[:100]
+    if not name: return name
+    if name.endswith(ACCOUNT_TAG): return name
+    return f"{name} {ACCOUNT_TAG}"
 
 # ─── Premium Emoji helpers ────────────────────────────────────────────
 def esc_html(s: str) -> str:
@@ -271,10 +278,8 @@ class TelegramManager:
                 await client.connect()
                 if await client.is_user_authorized():
                     self.clients[account_id] = client
-                    acc.is_active = True
-                    acc.is_authorized = True
-                    acc.connected_at = datetime.utcnow()
-                    acc.last_error = None
+                    acc.is_active = True; acc.is_authorized = True
+                    acc.connected_at = datetime.utcnow(); acc.last_error = None
                     await db.commit()
                     log.info(f"Account connected: {acc.name}")
                     return True
@@ -469,7 +474,6 @@ class ControlBot:
             try: await p['client'].disconnect()
             except Exception: pass
 
-    # ── Basic commands ─────────────────────────────────────────────
     async def _status(self, event):
         await self._cleanup_pending(event.sender_id)
         async with AsyncSessionLocal() as db:
@@ -595,8 +599,7 @@ class ControlBot:
         if not p or p['step'] != 'code': return
         code = code.replace(' ', '').replace('-', '').strip()
         if not code.isdigit():
-            await self._reply(event, f"{E('lock')} Code must be digits only.")
-            return
+            await self._reply(event, f"{E('lock')} Code must be digits only."); return
         try:
             await p['client'].sign_in(p['phone'], code, phone_code_hash=p['phone_code_hash'])
             p['session'] = p['client'].session.save()
@@ -604,7 +607,8 @@ class ControlBot:
             await self._reply(event,
                 f"{E('check')} <b>Login successful!</b>\n\n"
                 f"{E('star')} Send a <b>name</b> for this account\n"
-                f"Example: <code>Main</code> or <code>Marketing</code>")
+                f"Example: <code>Main</code>\n\n"
+                f"<i>Note: {ACCOUNT_TAG} will be added automatically</i>")
         except SessionPasswordNeededError:
             p['step'] = 'password'
             await self._reply(event,
@@ -625,7 +629,8 @@ class ControlBot:
             p['step'] = 'name'
             await self._reply(event,
                 f"{E('check')} <b>2FA verified!</b>\n\n"
-                f"{E('star')} Send a <b>name</b> for this account:")
+                f"{E('star')} Send a <b>name</b> for this account:\n"
+                f"<i>Note: {ACCOUNT_TAG} will be added automatically</i>")
         except Exception as e:
             await self._reply(event, f"{E('lock')} <b>Wrong password:</b> {esc_html(str(e)[:200])}")
 
@@ -633,7 +638,8 @@ class ControlBot:
         uid = event.sender_id
         p = self.pending_login.get(uid)
         if not p or p['step'] != 'name': return
-        name = name.strip()[:128] or f"Account {p.get('phone','')[-4:]}"
+        raw = name.strip()[:100] or f"Account {p.get('phone','')[-4:]}"
+        name = with_tag(raw)
         try:
             async with AsyncSessionLocal() as db:
                 acc = TelegramAccount(
@@ -799,9 +805,8 @@ class ControlBot:
             if not self.is_admin(ev.sender_id): return
             text = (ev.text or '').strip()
             if not text: return
-            if text.startswith('/'): return  # pattern handlers deal with commands
+            if text.startswith('/'): return
 
-            # Check pending login flow
             p = self.pending_login.get(ev.sender_id)
             if p:
                 step = p.get('step')
@@ -810,7 +815,6 @@ class ControlBot:
                 elif step == 'password': await self._add_account_password(ev, text); return
                 elif step == 'name': await self._add_account_name(ev, text); return
 
-            # Check regular state (setmsg, setinterval)
             st = self.state.pop(ev.sender_id, None)
             if not st: return
             if st['action'] == 'setmsg':
@@ -929,12 +933,16 @@ async def stats(user: AdminUser = Depends(get_current_user), db: AsyncSession = 
         AutomationSchedule.status == "running"))).scalar() or 0
     paused = (await db.execute(select(func.count(AutomationSchedule.id)).where(
         AutomationSchedule.status == "paused"))).scalar() or 0
+    stopped = (await db.execute(select(func.count(AutomationSchedule.id)).where(
+        AutomationSchedule.status == "stopped"))).scalar() or 0
+    total_sched = (await db.execute(select(func.count(AutomationSchedule.id)))).scalar() or 0
     accs = (await db.execute(select(func.count(TelegramAccount.id)).where(
         TelegramAccount.is_active == True))).scalar() or 0   # noqa: E712
     grps = (await db.execute(select(func.count(TelegramGroup.id)).where(
         TelegramGroup.is_active == True))).scalar() or 0     # noqa: E712
     return {"total_messages": total, "success": succ, "failed": fail,
             "active_schedules": act, "paused_schedules": paused,
+            "stopped_schedules": stopped, "total_schedules": total_sched,
             "connected_accounts": accs, "total_groups": grps,
             "uptime_seconds": int((datetime.utcnow() - APP_START).total_seconds()),
             "emergency_stop": scheduler.emergency_stop}
@@ -950,7 +958,8 @@ async def list_accounts(user: AdminUser = Depends(get_current_user), db: AsyncSe
 @app.post("/api/accounts")
 async def create_account(data: AccountIn, user: AdminUser = Depends(get_current_user),
                          db: AsyncSession = Depends(get_db)):
-    acc = TelegramAccount(name=data.name, phone=data.phone,
+    name = with_tag(data.name)
+    acc = TelegramAccount(name=name, phone=data.phone,
                           session_string=enc(data.session_string),
                           api_id=data.api_id, api_hash=enc(data.api_hash))
     db.add(acc); await db.commit(); await db.refresh(acc)
@@ -1128,6 +1137,44 @@ async def schedule_action(sid: int, action: str,
     await db.commit()
     await ws_manager.broadcast({"type": "schedule_update", "id": s.id, "status": s.status})
     return _sdict(s)
+
+# ─── Global Start All / Stop All ──────────────────────────────────────
+@app.post("/api/automation/start-all")
+async def automation_start_all(user: AdminUser = Depends(get_current_user),
+                                db: AsyncSession = Depends(get_db)):
+    if scheduler.emergency_stop:
+        raise HTTPException(400, "Emergency stop is active. Clear it first.")
+    res = await db.execute(select(AutomationSchedule).where(AutomationSchedule.status != "running"))
+    scheds = res.scalars().all()
+    started = 0; skipped = 0
+    for s in scheds:
+        acc = await db.get(TelegramAccount, s.account_id) if s.account_id else None
+        grp = await db.get(TelegramGroup, s.group_id) if s.group_id else None
+        text = s.message_text
+        if not text and s.template_id:
+            tpl = await db.get(MessageTemplate, s.template_id)
+            if tpl: text = tpl.content
+        if not acc or not acc.is_active or not grp or not text:
+            skipped += 1; continue
+        s.status = "running"
+        s.next_run_at = datetime.utcnow() + timedelta(seconds=max(s.interval_seconds, MIN_INTERVAL))
+        started += 1
+    await db.commit()
+    await ws_manager.broadcast({"type": "bulk_update", "action": "start", "count": started})
+    return {"ok": True, "started": started, "skipped": skipped, "total": len(scheds)}
+
+@app.post("/api/automation/stop-all")
+async def automation_stop_all(user: AdminUser = Depends(get_current_user),
+                               db: AsyncSession = Depends(get_db)):
+    res = await db.execute(select(AutomationSchedule).where(AutomationSchedule.status != "stopped"))
+    scheds = res.scalars().all()
+    stopped = 0
+    for s in scheds:
+        s.status = "stopped"; s.next_run_at = None
+        stopped += 1
+    await db.commit()
+    await ws_manager.broadcast({"type": "bulk_update", "action": "stop", "count": stopped})
+    return {"ok": True, "stopped": stopped, "total": len(scheds)}
 
 @app.get("/api/logs")
 async def list_logs(user: AdminUser = Depends(get_current_user),
