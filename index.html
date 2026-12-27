@@ -8,20 +8,13 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
-:root {
-  --bg: #050508;
-  --border: rgba(255,255,255,0.08);
-  --purple: #8b5cf6;
-  --blue: #3b82f6;
-}
+:root { --bg:#050508; --border:rgba(255,255,255,0.08); --purple:#8b5cf6; --blue:#3b82f6; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
-  background: #050508;
-  color: #e5e7eb;
+  background: #050508; color: #e5e7eb;
   font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
-  min-height: 100vh;
-  overflow-x: hidden;
+  min-height: 100vh; overflow-x: hidden;
 }
 .bg-mesh {
   position: fixed; inset: 0; pointer-events: none; z-index: 0;
@@ -31,33 +24,27 @@ body {
     radial-gradient(circle at 50% 50%, rgba(139,92,246,0.05), transparent 60%);
 }
 .glass {
-  background: rgba(255,255,255,0.03);
-  backdrop-filter: blur(20px);
+  background: rgba(255,255,255,0.03); backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  border: 1px solid var(--border); border-radius: 16px;
 }
 .glass-hover { transition: all 0.2s; }
 .glass-hover:hover {
   background: rgba(255,255,255,0.05);
-  border-color: rgba(139,92,246,0.3);
-  transform: translateY(-1px);
+  border-color: rgba(139,92,246,0.3); transform: translateY(-1px);
 }
 .grad-text {
   background: linear-gradient(135deg, #a78bfa, #60a5fa);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   background-clip: text;
 }
-.btn-primary, .btn-secondary, .btn-danger {
+.btn-primary, .btn-secondary, .btn-danger, .btn-start, .btn-stop {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 10px 20px; border-radius: 10px; font-weight: 600;
   font-size: 14px; cursor: pointer; transition: all 0.2s;
   border: none;
 }
-.btn-primary {
-  background: linear-gradient(135deg, #8b5cf6, #3b82f6); color: white;
-}
+.btn-primary { background: linear-gradient(135deg, #8b5cf6, #3b82f6); color: white; }
 .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(139,92,246,0.4); }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
 .btn-secondary {
@@ -70,18 +57,18 @@ body {
   border: 1px solid rgba(239,68,68,0.3);
 }
 .btn-danger:hover { background: rgba(239,68,68,0.25); }
+.btn-start { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+.btn-start:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(16,185,129,0.45); }
+.btn-start:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-stop { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+.btn-stop:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(239,68,68,0.45); }
+.btn-stop:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
 .btn-sm { padding: 6px 12px; font-size: 13px; }
 .input, .textarea {
-  width: 100%;
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.1);
-  color: #e5e7eb;
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 14px;
-  outline: none;
-  transition: all 0.2s;
-  font-family: inherit;
+  width: 100%; background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1); color: #e5e7eb;
+  padding: 10px 14px; border-radius: 10px; font-size: 14px;
+  outline: none; transition: all 0.2s; font-family: inherit;
 }
 .input:focus, .textarea:focus {
   border-color: #8b5cf6; background: rgba(255,255,255,0.06);
@@ -111,6 +98,7 @@ select.input { cursor: pointer; }
 .badge-running { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
 .badge-paused { background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
 .badge-stopped { background: rgba(156,163,175,0.15); color: #9ca3af; border: 1px solid rgba(156,163,175,0.3); }
+.badge-tag { background: rgba(139,92,246,0.18); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.35); }
 .fade-in { animation: fadeIn 0.3s ease-out; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .toast {
@@ -138,6 +126,16 @@ select.input { cursor: pointer; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(139,92,246,0.4); }
+.master-card {
+  background: linear-gradient(135deg, rgba(16,185,129,0.10), rgba(139,92,246,0.08));
+  border: 1px solid rgba(16,185,129,0.25);
+}
+.tag-pill {
+  display: inline-block; padding: 1px 8px; margin-left: 6px;
+  font-size: 0.78em; font-weight: 500;
+  background: rgba(139,92,246,0.18); color: #c4b5fd;
+  border-radius: 999px; letter-spacing: 0.02em;
+}
 </style>
 </head>
 <body>
@@ -145,12 +143,9 @@ select.input { cursor: pointer; }
 <div id="app"></div>
 
 <script>
-/* =============================================================
-   TG Auto Control — Complete Frontend (vanilla JS SPA)
-   ============================================================= */
-
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
+const ACCOUNT_TAG = "@iRelatable";
 
 function toast(msg, type = 'info') {
   const el = document.createElement('div');
@@ -176,6 +171,15 @@ function fmtUptime(s) {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+function dispAccName(name) {
+  if (!name) return '';
+  const tag = ' ' + ACCOUNT_TAG;
+  if (name.endsWith(tag)) {
+    const base = name.slice(0, -tag.length);
+    return `${esc(base)}<span class="tag-pill">${ACCOUNT_TAG}</span>`;
+  }
+  return esc(name);
+}
 
 const API = {
   async request(path, opts = {}) {
@@ -199,10 +203,7 @@ const API = {
 };
 
 const state = {
-  user: null,
-  page: 'dashboard',
-  ws: null,
-  charts: [],
+  user: null, page: 'dashboard', ws: null, charts: [],
   data: { stats:{}, schedules:[], groups:[], templates:[], accounts:[], logs:[], analytics:{} },
   mobileMenu: false,
 };
@@ -215,10 +216,7 @@ function connectWS() {
   ws.onmessage = (e) => {
     try { handleWS(JSON.parse(e.data)); } catch (err) { console.error(err); }
   };
-  ws.onclose = () => {
-    state.ws = null;
-    if (state.user) setTimeout(connectWS, 3000);
-  };
+  ws.onclose = () => { state.ws = null; if (state.user) setTimeout(connectWS, 3000); };
   state.ws = ws;
 }
 function handleWS(msg) {
@@ -227,16 +225,14 @@ function handleWS(msg) {
           msg.result === 'success' ? 'success' : 'error');
     if (['dashboard','analytics','activity-logs'].includes(state.page)) refreshPage();
   }
-  if (msg.type === 'schedule_update' || msg.type === 'emergency_stop') {
+  if (msg.type === 'schedule_update' || msg.type === 'emergency_stop' || msg.type === 'bulk_update') {
     if (['automation','dashboard'].includes(state.page)) refreshPage();
   }
 }
 
 function navigate(page) {
-  state.page = page;
-  window.location.hash = '#' + page;
-  state.mobileMenu = false;
-  render();
+  state.page = page; window.location.hash = '#' + page;
+  state.mobileMenu = false; render();
 }
 window.addEventListener('hashchange', () => {
   const p = window.location.hash.slice(1) || 'dashboard';
@@ -247,14 +243,11 @@ function render() {
   destroyCharts();
   const app = $('#app');
   if (!state.user && state.page !== 'login') {
-    state.page = 'login';
-    app.innerHTML = renderLogin();
-    lucide.createIcons(); return;
+    state.page = 'login'; app.innerHTML = renderLogin(); lucide.createIcons(); return;
   }
   if (state.page === 'login' && state.user) state.page = 'dashboard';
   if (state.page === 'login') {
-    app.innerHTML = renderLogin();
-    lucide.createIcons(); return;
+    app.innerHTML = renderLogin(); lucide.createIcons(); return;
   }
   app.innerHTML = renderShell();
   const pc = $('#page-content');
@@ -270,8 +263,7 @@ function render() {
     case 'settings': pc.innerHTML = renderSettings(); break;
     default: pc.innerHTML = renderDashboard();
   }
-  lucide.createIcons();
-  afterRender();
+  lucide.createIcons(); afterRender();
 }
 
 async function afterRender() {
@@ -284,7 +276,6 @@ async function afterRender() {
   else if (state.page === 'accounts') await loadAccounts();
 }
 async function refreshPage() { await afterRender(); }
-
 function destroyCharts() {
   state.charts.forEach(c => { try { c.destroy(); } catch(e){} });
   state.charts = [];
@@ -322,16 +313,13 @@ function renderLogin() {
     </div>
   </div>`;
 }
-
 async function handleLogin(e) {
   e.preventDefault();
-  const username = $('#login-username').value;
-  const password = $('#login-password').value;
   try {
-    const res = await API.post('/api/login', { username, password });
-    state.user = res.user;
-    connectWS();
-    navigate('dashboard');
+    const res = await API.post('/api/login', {
+      username: $('#login-username').value, password: $('#login-password').value
+    });
+    state.user = res.user; connectWS(); navigate('dashboard');
     toast('Welcome back, ' + res.user.username, 'success');
   } catch (err) { toast(err.message, 'error'); }
 }
@@ -422,17 +410,38 @@ function renderShell() {
     </div>
   </div>`;
 }
-
 function toggleMobileMenu() {
   const d = document.getElementById('mobile-drawer');
   if (d) d.classList.toggle('hidden');
 }
-
 async function handleLogout() {
   try { await API.post('/api/logout'); } catch(e){}
   state.user = null;
   if (state.ws) { state.ws.close(); state.ws = null; }
   navigate('login');
+}
+
+/* =============================================================
+   MASTER CONTROL (START ALL / STOP ALL)
+   ============================================================= */
+async function startAllSchedules() {
+  try {
+    const r = await API.post('/api/automation/start-all');
+    if (r.started > 0) {
+      toast(`🚀 Started ${r.started} schedule(s)` + (r.skipped > 0 ? ` · ${r.skipped} skipped` : ''), 'success');
+    } else {
+      toast('No schedules could be started — check account / group / message', 'error');
+    }
+    await refreshPage();
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function stopAllSchedules() {
+  if (!confirm('Stop ALL schedules? This will halt every active automation.')) return;
+  try {
+    const r = await API.post('/api/automation/stop-all');
+    toast(`⏹ Stopped ${r.stopped} schedule(s)`, 'success');
+    await refreshPage();
+  } catch (err) { toast(err.message, 'error'); }
 }
 
 /* =============================================================
@@ -461,10 +470,35 @@ function renderDashboard() {
       </button>
     </div>
 
-    <div id="emergency-banner" class="hidden glass p-4" style="border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.08);">
+    <div id="emergency-banner" class="hidden glass p-4"
+         style="border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.08);">
       <div class="flex items-center gap-3">
         <i data-lucide="alert-triangle" class="w-5 h-5 text-red-400"></i>
         <span class="text-sm text-red-300"><strong>Emergency Stop is active.</strong> All schedules are paused. Go to Settings to clear.</span>
+      </div>
+    </div>
+
+    <!-- Master Control Card -->
+    <div class="glass master-card p-6 fade-in">
+      <div class="flex items-center justify-between flex-wrap gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center"
+               style="background: linear-gradient(135deg, rgba(16,185,129,0.35), rgba(59,130,246,0.25));">
+            <i data-lucide="zap" class="w-6 h-6 text-green-400"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-bold">Master Control</h2>
+            <p class="text-sm text-gray-400" id="mc-status">Loading...</p>
+          </div>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button onclick="startAllSchedules()" class="btn-start">
+            <i data-lucide="play" class="w-4 h-4"></i> Start All
+          </button>
+          <button onclick="stopAllSchedules()" class="btn-stop">
+            <i data-lucide="square" class="w-4 h-4"></i> Stop All
+          </button>
+        </div>
       </div>
     </div>
 
@@ -511,11 +545,20 @@ async function loadDashboard() {
 
     Object.keys(stats).forEach(k => {
       const el = document.getElementById('stat-' + k);
-      if (el) el.textContent = k === 'uptime_seconds' ? fmtUptime(stats[k]) : stats[k];
+      if (el && typeof stats[k] === 'number') {
+        el.textContent = k === 'uptime_seconds' ? fmtUptime(stats[k]) : stats[k];
+      }
     });
     if (stats.emergency_stop) {
       const b = document.getElementById('emergency-banner');
       if (b) b.classList.remove('hidden');
+    }
+    const mcStatus = document.getElementById('mc-status');
+    if (mcStatus) {
+      const a = stats.active_schedules || 0;
+      const p = stats.paused_schedules || 0;
+      const st = stats.stopped_schedules || 0;
+      mcStatus.innerHTML = `<span style="color:#4ade80">●</span> ${a} running · <span style="color:#fbbf24">●</span> ${p} paused · <span style="color:#9ca3af">●</span> ${st} stopped`;
     }
     drawHourlyChart(analytics.hourly || []);
     drawDailyChart(analytics.daily || []);
@@ -559,7 +602,6 @@ function drawHourlyChart(data) {
   });
   state.charts.push(chart);
 }
-
 function drawDailyChart(data) {
   const ctx = document.getElementById('chart-daily');
   if (!ctx) return;
@@ -595,12 +637,18 @@ function renderAutomation() {
         <h1 class="text-2xl font-bold grad-text">Automation Schedules</h1>
         <p class="text-sm text-gray-400 mt-1">Create and manage your message schedules</p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex gap-2 flex-wrap">
+        <button onclick="startAllSchedules()" class="btn-start btn-sm">
+          <i data-lucide="play" class="w-4 h-4"></i> Start All
+        </button>
+        <button onclick="stopAllSchedules()" class="btn-stop btn-sm">
+          <i data-lucide="square" class="w-4 h-4"></i> Stop All
+        </button>
         <button onclick="openScheduleModal()" class="btn-primary btn-sm">
           <i data-lucide="plus" class="w-4 h-4"></i> New Schedule
         </button>
         <button onclick="emergencyStop()" class="btn-danger btn-sm">
-          <i data-lucide="alert-triangle" class="w-4 h-4"></i> Emergency Stop
+          <i data-lucide="alert-triangle" class="w-4 h-4"></i> Emergency
         </button>
       </div>
     </div>
@@ -647,9 +695,9 @@ async function loadSchedules() {
             </div>
           </div>
           <div class="flex flex-col gap-2">
-            ${s.status !== 'running' ? `<button onclick="scheduleAction(${s.id}, '${s.status === 'paused' ? 'resume' : 'start'}')" class="btn-primary btn-sm"><i data-lucide="play" class="w-3 h-3"></i> ${s.status === 'paused' ? 'Resume' : 'Start'}</button>` : ''}
+            ${s.status !== 'running' ? `<button onclick="scheduleAction(${s.id}, '${s.status === 'paused' ? 'resume' : 'start'}')" class="btn-start btn-sm"><i data-lucide="play" class="w-3 h-3"></i> ${s.status === 'paused' ? 'Resume' : 'Start'}</button>` : ''}
             ${s.status === 'running' ? `<button onclick="scheduleAction(${s.id}, 'pause')" class="btn-secondary btn-sm"><i data-lucide="pause" class="w-3 h-3"></i> Pause</button>` : ''}
-            ${s.status !== 'stopped' ? `<button onclick="scheduleAction(${s.id}, 'stop')" class="btn-secondary btn-sm"><i data-lucide="square" class="w-3 h-3"></i> Stop</button>` : ''}
+            ${s.status !== 'stopped' ? `<button onclick="scheduleAction(${s.id}, 'stop')" class="btn-stop btn-sm"><i data-lucide="square" class="w-3 h-3"></i> Stop</button>` : ''}
             <button onclick="openScheduleModal(${s.id})" class="btn-secondary btn-sm"><i data-lucide="edit-2" class="w-3 h-3"></i> Edit</button>
             <button onclick="deleteSchedule(${s.id})" class="btn-danger btn-sm"><i data-lucide="trash-2" class="w-3 h-3"></i> Delete</button>
           </div>
@@ -820,7 +868,7 @@ async function loadGroups() {
         </div>
         <h3 class="font-semibold truncate">${esc(g.title)}</h3>
         <div class="text-xs text-gray-500 mt-1">ID: ${esc(g.group_id)}</div>
-        <div class="text-xs text-gray-500 mt-3">Account: ${esc(g.account_name)}</div>
+        <div class="text-xs text-gray-500 mt-3">Account: ${dispAccName(g.account_name)}</div>
         ${g.last_activity ? `<div class="text-xs text-gray-500 mt-1">Last: ${fmtDate(g.last_activity)}</div>` : ''}
         <button onclick="deleteGroup(${g.id})" class="btn-danger btn-sm w-full mt-4 justify-center">
           <i data-lucide="trash-2" class="w-3 h-3"></i> Remove
@@ -985,11 +1033,7 @@ function openTemplateModal(id = null) {
 }
 async function saveTemplate(e, id) {
   e.preventDefault();
-  const data = {
-    name: $('#t-name').value,
-    content: $('#t-content').value,
-    is_draft: $('#t-draft').checked,
-  };
+  const data = { name: $('#t-name').value, content: $('#t-content').value, is_draft: $('#t-draft').checked };
   try {
     if (id) await API.put(`/api/templates/${id}`, data);
     else await API.post('/api/templates', data);
@@ -1026,7 +1070,6 @@ function renderAnalytics() {
     </div>
   </div>`;
 }
-
 async function loadAnalytics() {
   try {
     const days = parseInt(document.getElementById('analytics-days')?.value || '7');
@@ -1099,7 +1142,6 @@ function renderLogs() {
     <div id="logs-list" class="glass overflow-hidden"></div>
   </div>`;
 }
-
 async function loadLogs() {
   try {
     const search = document.getElementById('log-search')?.value || '';
@@ -1166,7 +1208,6 @@ function renderAccounts() {
     <div id="modal-container"></div>
   </div>`;
 }
-
 async function loadAccounts() {
   try {
     const accounts = await API.get('/api/accounts');
@@ -1189,7 +1230,7 @@ async function loadAccounts() {
               <i data-lucide="user" class="w-6 h-6 text-purple-400"></i>
             </div>
             <div>
-              <h3 class="font-semibold">${esc(a.name)}</h3>
+              <h3 class="font-semibold">${dispAccName(a.name)}</h3>
               <div class="text-xs text-gray-500">${esc(a.phone || 'No phone')}</div>
             </div>
           </div>
@@ -1233,14 +1274,15 @@ function openAccountModal() {
       </div>
       <div class="mb-4 p-3 rounded-lg" style="background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.3);">
         <p class="text-xs text-purple-300">
-          <strong>Tip:</strong> Easiest way is to use the bot — send <code class="px-1 rounded" style="background: rgba(0,0,0,0.3);">/addaccount</code> in Telegram bot for interactive login (no session string needed).
+          <strong>Tip:</strong> Easiest way is to use the bot — send <code class="px-1 rounded" style="background: rgba(0,0,0,0.3);">/addaccount</code> in Telegram for interactive login (no session string needed).
         </p>
       </div>
       <form onsubmit="saveAccount(event)">
         <div class="space-y-4">
           <div>
             <label class="text-sm text-gray-400">Account Name</label>
-            <input class="input mt-1" id="a-name" required>
+            <input class="input mt-1" id="a-name" required placeholder="e.g. Main">
+            <p class="text-xs text-gray-500 mt-1">Note: <span class="tag-pill">${ACCOUNT_TAG}</span> will be added automatically</p>
           </div>
           <div>
             <label class="text-sm text-gray-400">Phone</label>
@@ -1308,7 +1350,7 @@ function renderHowTo() {
         <li class="flex gap-3">
           <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
                 style="background: rgba(139,92,246,0.2); color: #a78bfa;">1</span>
-          <div><strong class="text-white">Add Telegram account</strong> — use bot <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/addaccount</code> or the Accounts page.</div>
+          <div><strong class="text-white">Add Telegram account</strong> — use bot <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/addaccount</code> or the Accounts page. ${ACCOUNT_TAG} gets added automatically.</div>
         </li>
         <li class="flex gap-3">
           <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
@@ -1328,7 +1370,7 @@ function renderHowTo() {
         <li class="flex gap-3">
           <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
                 style="background: rgba(139,92,246,0.2); color: #a78bfa;">5</span>
-          <div><strong class="text-white">Start schedule</strong> — click <em>Start</em> on the schedule card or <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/startauto</code> in bot.</div>
+          <div><strong class="text-white">Press Start All</strong> on Dashboard or Automation page. Instantly starts every valid schedule. Press Stop All to halt everything.</div>
         </li>
       </ol>
     </div>
@@ -1373,7 +1415,7 @@ function renderHowTo() {
         </div>
         <h3 class="text-lg font-semibold">Add Account via Bot (Easiest)</h3>
       </div>
-      <p class="text-sm text-gray-400 mb-4">No session string needed. Just send <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/addaccount</code> in the bot and follow these steps:</p>
+      <p class="text-sm text-gray-400 mb-4">No session string needed. Send <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/addaccount</code> in the bot and follow:</p>
       <ol class="space-y-3 text-sm text-gray-300">
         <li class="flex gap-3">
           <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
@@ -1393,12 +1435,12 @@ function renderHowTo() {
         <li class="flex gap-3">
           <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
                 style="background: rgba(139,92,246,0.2);"><i data-lucide="tag" class="w-3 h-3 text-purple-400"></i></span>
-          <div>Send a name for this account — e.g. <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">Main</code></div>
+          <div>Send a name — e.g. <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">Main</code>. Saved as <span class="tag-pill">Main ${ACCOUNT_TAG}</span></div>
         </li>
         <li class="flex gap-3">
           <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
                 style="background: rgba(139,92,246,0.2);"><i data-lucide="check" class="w-3 h-3 text-purple-400"></i></span>
-          <div>Done! Account is saved and connecting. After ~5s send <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/syncgroups</code>.</div>
+          <div>Done! After ~5s send <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/syncgroups</code> to load groups.</div>
         </li>
       </ol>
     </div>
@@ -1414,9 +1456,9 @@ function renderHowTo() {
       <ul class="space-y-2 text-sm text-gray-300">
         <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Minimum interval is 60 seconds</strong> — enforced to avoid Telegram rate limits.</span></li>
         <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Only post in groups where you have permission</strong> — admin or your own groups.</span></li>
-        <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Use Emergency Stop</strong> (Settings page) to immediately pause everything.</span></li>
+        <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Use Start All / Stop All</strong> on Dashboard for one-click control. Emergency Stop in Settings blocks everything.</span></li>
         <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Never share</strong> your API hash, session string, bot token, or password.</span></li>
-        <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Free hosting sleeps</strong> after 15 min inactivity — scheduler and bot pause. Use UptimeRobot ping or upgrade to paid tier for 24/7.</span></li>
+        <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Free hosting sleeps</strong> after 15 min inactivity — scheduler and bot pause. Use UptimeRobot ping or upgrade for 24/7.</span></li>
       </ul>
     </div>
 
@@ -1428,7 +1470,7 @@ function renderHowTo() {
         </div>
         <h3 class="text-lg font-semibold">Generate Session String (Manual Method)</h3>
       </div>
-      <p class="text-sm text-gray-400 mb-3">Only needed if you want to add account via dashboard instead of bot:</p>
+      <p class="text-sm text-gray-400 mb-3">Only needed if adding account via dashboard instead of bot:</p>
       <pre class="text-xs p-4 rounded-lg overflow-x-auto" style="background: rgba(0,0,0,0.4); color: #a78bfa;"><code>from telethon.sync import TelegramClient
 from telethon.sessions import StringSession
 
@@ -1456,16 +1498,13 @@ function renderSettings() {
       <h3 class="font-semibold mb-4">System Information</h3>
       <div class="space-y-3 text-sm">
         <div class="flex justify-between py-2 border-b" style="border-color: var(--border);">
-          <span class="text-gray-400">Minimum Interval</span>
-          <span>60 seconds (enforced)</span>
+          <span class="text-gray-400">Minimum Interval</span><span>60 seconds (enforced)</span>
         </div>
         <div class="flex justify-between py-2 border-b" style="border-color: var(--border);">
-          <span class="text-gray-400">Scheduler Tick</span>
-          <span>Every 5 seconds</span>
+          <span class="text-gray-400">Scheduler Tick</span><span>Every 5 seconds</span>
         </div>
         <div class="flex justify-between py-2 border-b" style="border-color: var(--border);">
-          <span class="text-gray-400">Logged in as</span>
-          <span>${esc(state.user.username)}</span>
+          <span class="text-gray-400">Logged in as</span><span>${esc(state.user.username)}</span>
         </div>
         <div class="flex justify-between py-2">
           <span class="text-gray-400">Emergency Stop</span>
@@ -1476,7 +1515,7 @@ function renderSettings() {
     <div class="glass p-6">
       <h3 class="font-semibold mb-4">Emergency Controls</h3>
       <p class="text-sm text-gray-400 mb-4">
-        Emergency Stop pauses all running schedules immediately. Use it if something goes wrong.
+        Emergency Stop pauses all running schedules immediately and blocks Start All.
         Clearing it re-enables starting schedules but does not auto-start them.
       </p>
       <div class="flex gap-2 flex-wrap">
@@ -1511,19 +1550,13 @@ async function refreshSettingsStatus() {
 async function bootstrap() {
   try {
     const user = await API.get('/api/me');
-    state.user = user;
-    connectWS();
+    state.user = user; connectWS();
     const p = window.location.hash.slice(1) || 'dashboard';
     state.page = p === 'login' ? 'dashboard' : p;
-  } catch (err) {
-    state.page = 'login';
-  }
+  } catch (err) { state.page = 'login'; }
   render();
-  if (state.page === 'settings') {
-    setTimeout(refreshSettingsStatus, 300);
-  }
+  if (state.page === 'settings') setTimeout(refreshSettingsStatus, 300);
 }
-
 lucide.createIcons();
 bootstrap();
 </script>
