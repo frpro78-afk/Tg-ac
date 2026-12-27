@@ -152,7 +152,6 @@ select.input { cursor: pointer; }
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
 
-/* ---------- Utility ---------- */
 function toast(msg, type = 'info') {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
@@ -178,7 +177,6 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-/* ---------- API ---------- */
 const API = {
   async request(path, opts = {}) {
     const res = await fetch(path, {
@@ -200,7 +198,6 @@ const API = {
   del: (p) => API.request(p, { method: 'DELETE' }),
 };
 
-/* ---------- State ---------- */
 const state = {
   user: null,
   page: 'dashboard',
@@ -210,7 +207,6 @@ const state = {
   mobileMenu: false,
 };
 
-/* ---------- WebSocket ---------- */
 function connectWS() {
   if (state.ws) return;
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -236,7 +232,6 @@ function handleWS(msg) {
   }
 }
 
-/* ---------- Navigation ---------- */
 function navigate(page) {
   state.page = page;
   window.location.hash = '#' + page;
@@ -248,7 +243,6 @@ window.addEventListener('hashchange', () => {
   if (p !== state.page) { state.page = p; render(); }
 });
 
-/* ---------- Render dispatcher ---------- */
 function render() {
   destroyCharts();
   const app = $('#app');
@@ -272,6 +266,7 @@ function render() {
     case 'analytics': pc.innerHTML = renderAnalytics(); break;
     case 'activity-logs': pc.innerHTML = renderLogs(); break;
     case 'accounts': pc.innerHTML = renderAccounts(); break;
+    case 'howto': pc.innerHTML = renderHowTo(); break;
     case 'settings': pc.innerHTML = renderSettings(); break;
     default: pc.innerHTML = renderDashboard();
   }
@@ -353,6 +348,7 @@ function renderShell() {
     { id:'analytics', label:'Analytics', icon:'bar-chart-3' },
     { id:'activity-logs', label:'Activity Logs', icon:'scroll-text' },
     { id:'accounts', label:'Accounts', icon:'user-circle' },
+    { id:'howto', label:'How to Use', icon:'book-open' },
     { id:'settings', label:'Settings', icon:'settings' },
   ];
   const nav = pages.map(p => `
@@ -391,7 +387,6 @@ function renderShell() {
       </div>
     </aside>
 
-    <!-- Mobile drawer -->
     <div id="mobile-drawer" class="hidden fixed inset-0 z-50 lg:hidden">
       <div class="absolute inset-0 bg-black/70" onclick="navigate(state.page)"></div>
       <aside class="relative w-64 h-full p-4 overflow-y-auto" style="background:#0a0a12;border-right:1px solid var(--border);">
@@ -1238,9 +1233,7 @@ function openAccountModal() {
       </div>
       <div class="mb-4 p-3 rounded-lg" style="background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.3);">
         <p class="text-xs text-purple-300">
-          <strong>Session generation:</strong> Use Telethon's
-          <code>StringSession().save()</code> after <code>client.start()</code> to get a session string.
-          It is encrypted at rest with your SESSION_SECRET.
+          <strong>Tip:</strong> Easiest way is to use the bot — send <code class="px-1 rounded" style="background: rgba(0,0,0,0.3);">/addaccount</code> in Telegram bot for interactive login (no session string needed).
         </p>
       </div>
       <form onsubmit="saveAccount(event)">
@@ -1290,6 +1283,163 @@ async function saveAccount(e) {
     toast('Account added — connecting...', 'success');
     closeModal(); await loadAccounts();
   } catch (err) { toast(err.message, 'error'); }
+}
+
+/* =============================================================
+   HOW TO USE
+   ============================================================= */
+function renderHowTo() {
+  return `
+  <div class="max-w-4xl mx-auto space-y-6 fade-in">
+    <div>
+      <h1 class="text-2xl font-bold grad-text">How to Use</h1>
+      <p class="text-sm text-gray-400 mt-1">Complete guide to set up and run automation</p>
+    </div>
+
+    <div class="glass p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+             style="background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.2));">
+          <i data-lucide="rocket" class="w-5 h-5 text-purple-400"></i>
+        </div>
+        <h3 class="text-lg font-semibold">Quick Start</h3>
+      </div>
+      <ol class="space-y-3 text-sm text-gray-300">
+        <li class="flex gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                style="background: rgba(139,92,246,0.2); color: #a78bfa;">1</span>
+          <div><strong class="text-white">Add Telegram account</strong> — use bot <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/addaccount</code> or the Accounts page.</div>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                style="background: rgba(139,92,246,0.2); color: #a78bfa;">2</span>
+          <div><strong class="text-white">Sync groups</strong> — click <em>Sync Groups</em> on the account card, or send <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/syncgroups</code> in bot.</div>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                style="background: rgba(139,92,246,0.2); color: #a78bfa;">3</span>
+          <div><strong class="text-white">Create a message template</strong> — Messages page, or send <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/setmessage</code> in bot.</div>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                style="background: rgba(139,92,246,0.2); color: #a78bfa;">4</span>
+          <div><strong class="text-white">Create a schedule</strong> — Automation page → New Schedule → pick account, group, message, interval (min 60s).</div>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                style="background: rgba(139,92,246,0.2); color: #a78bfa;">5</span>
+          <div><strong class="text-white">Start schedule</strong> — click <em>Start</em> on the schedule card or <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/startauto</code> in bot.</div>
+        </li>
+      </ol>
+    </div>
+
+    <div class="glass p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+             style="background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.2));">
+          <i data-lucide="bot" class="w-5 h-5 text-purple-400"></i>
+        </div>
+        <h3 class="text-lg font-semibold">Bot Commands</h3>
+      </div>
+      <div class="space-y-2 text-sm">
+        ${[
+          ['/start', 'Open control panel'],
+          ['/status', 'View automation status'],
+          ['/stats', 'View delivery statistics'],
+          ['/startauto', 'Start all schedules'],
+          ['/pause', 'Pause all schedules'],
+          ['/resume', 'Resume paused schedules'],
+          ['/stop', 'Stop all schedules'],
+          ['/setmessage', 'Set announcement message'],
+          ['/setinterval', 'Set interval (min 60s)'],
+          ['/setgroup', 'Select a group'],
+          ['/addaccount', 'Add Telegram account (interactive)'],
+          ['/syncgroups', 'Sync groups from connected accounts'],
+          ['/cancel', 'Cancel current operation'],
+        ].map(([cmd, desc]) => `
+          <div class="flex items-center gap-3 py-2 border-b last:border-0" style="border-color: var(--border);">
+            <code class="text-xs px-2 py-1 rounded font-mono" style="background: rgba(139,92,246,0.15); color: #a78bfa; min-width: 130px;">${cmd}</code>
+            <span class="text-gray-300">${desc}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="glass p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+             style="background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.2));">
+          <i data-lucide="smartphone" class="w-5 h-5 text-purple-400"></i>
+        </div>
+        <h3 class="text-lg font-semibold">Add Account via Bot (Easiest)</h3>
+      </div>
+      <p class="text-sm text-gray-400 mb-4">No session string needed. Just send <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/addaccount</code> in the bot and follow these steps:</p>
+      <ol class="space-y-3 text-sm text-gray-300">
+        <li class="flex gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
+                style="background: rgba(139,92,246,0.2);"><i data-lucide="phone" class="w-3 h-3 text-purple-400"></i></span>
+          <div>Send your phone number with country code — e.g. <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">+919876543210</code></div>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
+                style="background: rgba(139,92,246,0.2);"><i data-lucide="key" class="w-3 h-3 text-purple-400"></i></span>
+          <div>Telegram will send a login code — send that code in the bot.</div>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
+                style="background: rgba(139,92,246,0.2);"><i data-lucide="lock" class="w-3 h-3 text-purple-400"></i></span>
+          <div>If 2FA is enabled, send your password when asked.</div>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
+                style="background: rgba(139,92,246,0.2);"><i data-lucide="tag" class="w-3 h-3 text-purple-400"></i></span>
+          <div>Send a name for this account — e.g. <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">Main</code></div>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
+                style="background: rgba(139,92,246,0.2);"><i data-lucide="check" class="w-3 h-3 text-purple-400"></i></span>
+          <div>Done! Account is saved and connecting. After ~5s send <code class="px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,0.05);">/syncgroups</code>.</div>
+        </li>
+      </ol>
+    </div>
+
+    <div class="glass p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+             style="background: linear-gradient(135deg, rgba(239,68,68,0.2), rgba(251,191,36,0.2));">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400"></i>
+        </div>
+        <h3 class="text-lg font-semibold">Important Rules</h3>
+      </div>
+      <ul class="space-y-2 text-sm text-gray-300">
+        <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Minimum interval is 60 seconds</strong> — enforced to avoid Telegram rate limits.</span></li>
+        <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Only post in groups where you have permission</strong> — admin or your own groups.</span></li>
+        <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Use Emergency Stop</strong> (Settings page) to immediately pause everything.</span></li>
+        <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Never share</strong> your API hash, session string, bot token, or password.</span></li>
+        <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5"></i><span><strong>Free hosting sleeps</strong> after 15 min inactivity — scheduler and bot pause. Use UptimeRobot ping or upgrade to paid tier for 24/7.</span></li>
+      </ul>
+    </div>
+
+    <div class="glass p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+             style="background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.2));">
+          <i data-lucide="terminal" class="w-5 h-5 text-purple-400"></i>
+        </div>
+        <h3 class="text-lg font-semibold">Generate Session String (Manual Method)</h3>
+      </div>
+      <p class="text-sm text-gray-400 mb-3">Only needed if you want to add account via dashboard instead of bot:</p>
+      <pre class="text-xs p-4 rounded-lg overflow-x-auto" style="background: rgba(0,0,0,0.4); color: #a78bfa;"><code>from telethon.sync import TelegramClient
+from telethon.sessions import StringSession
+
+API_ID = 1234567
+API_HASH = "your_api_hash"
+
+client = TelegramClient(StringSession(), API_ID, API_HASH)
+client.start()  # follow login prompts
+print(client.session.save())  # copy this output</code></pre>
+    </div>
+  </div>`;
 }
 
 /* =============================================================
