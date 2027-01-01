@@ -5,11 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TG Auto Control</title>
 <style>
-:root{
-  --bg:#0a0e1a; --card:#131826; --card2:#1a2033; --border:#1e2740;
-  --text:#e8ecf5; --muted:#8892a8; --accent:#6366f1; --accent2:#818cf8;
-  --success:#10b981; --warning:#f59e0b; --danger:#ef4444; --info:#3b82f6;
-}
+:root{--bg:#0a0e1a;--card:#131826;--card2:#1a2033;--border:#1e2740;--text:#e8ecf5;--muted:#8892a8;--accent:#6366f1;--accent2:#818cf8;--success:#10b981;--warning:#f59e0b;--danger:#ef4444;--info:#3b82f6}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;-webkit-font-smoothing:antialiased}
 button{font-family:inherit;font-size:14px;cursor:pointer;border:none;outline:none;border-radius:8px;padding:9px 16px;font-weight:600;transition:all .15s}
@@ -18,7 +14,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 textarea{resize:vertical;min-height:80px}
 label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
 
-/* login */
 .login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#1a2033 0%,#0a0e1a 60%);z-index:1000}
 .login-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:36px 32px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .login-card .logo{font-size:24px;font-weight:800;text-align:center;background:linear-gradient(90deg,#818cf8,#6366f1,#4f46e5);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
@@ -30,7 +25,6 @@ label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;font-wei
 .login-card .hint code{background:var(--card2);padding:2px 6px;border-radius:4px;color:var(--accent2);font-family:monospace}
 .error{color:var(--danger);font-size:13px;margin-top:10px;text-align:center;min-height:18px}
 
-/* layout */
 .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
 aside{background:var(--card);border-right:1px solid var(--border);padding:20px 0;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
 aside .brand{padding:0 20px 20px;font-size:18px;font-weight:800;border-bottom:1px solid var(--border);margin-bottom:12px}
@@ -51,7 +45,6 @@ header .actions{display:flex;gap:8px;flex-wrap:wrap}
 .ws-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);transition:background .2s;display:inline-block}
 .ws-dot.on{background:var(--success);box-shadow:0 0 8px var(--success)}
 
-/* buttons */
 .btn{background:var(--accent);color:#fff}
 .btn:hover{filter:brightness(1.15)}
 .btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--border)}
@@ -60,9 +53,9 @@ header .actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn.warning{background:var(--warning);color:#000}
 .btn.danger{background:var(--danger)}
 .btn.sm{padding:6px 10px;font-size:12px;border-radius:6px}
+.btn.big{padding:14px 24px;font-size:15px;border-radius:10px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 
-/* cards */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
 .card .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700}
@@ -71,12 +64,22 @@ header .actions{display:flex;gap:8px;flex-wrap:wrap}
 .card .value.danger{color:var(--danger)}
 .card .value.warning{color:var(--warning)}
 
-/* section */
 .section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
 .section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px}
 .section-header h2{font-size:16px;font-weight:800}
 
-/* table */
+/* BROADCAST PANEL - special */
+.broadcast-panel{background:linear-gradient(135deg,rgba(99,102,241,.15),rgba(139,92,246,.08));border:1px solid var(--accent);border-radius:12px;padding:24px;margin-bottom:20px}
+.broadcast-panel h2{font-size:20px;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.broadcast-panel .subtitle{color:var(--muted);font-size:13px;margin-bottom:20px}
+.broadcast-panel .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.broadcast-panel .field{margin-bottom:0}
+.broadcast-panel .preview{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px;margin:14px 0;font-size:13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.broadcast-panel .preview .count{font-size:20px;font-weight:800;color:var(--accent2)}
+.broadcast-panel .send-btn{width:100%;padding:16px;font-size:16px;background:linear-gradient(90deg,#10b981,#059669);color:#fff;font-weight:800;letter-spacing:.3px}
+.broadcast-panel .send-btn:hover{filter:brightness(1.15);transform:translateY(-1px);box-shadow:0 8px 20px rgba(16,185,129,.4)}
+.broadcast-panel .send-btn:disabled{background:var(--card2);color:var(--muted);transform:none;box-shadow:none}
+
 table{width:100%;border-collapse:collapse}
 th{text-align:left;padding:10px 8px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);font-weight:700}
 td{padding:10px 8px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
@@ -84,18 +87,15 @@ tr:last-child td{border-bottom:none}
 tr:hover td{background:var(--card2)}
 .actions-cell{display:flex;gap:4px;flex-wrap:wrap}
 
-/* badges */
 .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
 .badge.running{background:rgba(16,185,129,.15);color:var(--success)}
 .badge.paused{background:rgba(245,158,11,.15);color:var(--warning)}
 .badge.stopped{background:rgba(136,146,168,.15);color:var(--muted)}
 .badge.success{background:rgba(16,185,129,.15);color:var(--success)}
 .badge.failed{background:rgba(239,68,68,.15);color:var(--danger)}
-.badge.all{background:rgba(99,102,241,.15);color:var(--accent2)}
+.badge.all{background:rgba(99,102,241,.15);color:var(--accent2);border:1px solid var(--accent)}
 .badge.single{background:rgba(59,130,246,.15);color:var(--info)}
-.badge.warn{background:rgba(245,158,11,.15);color:var(--warning)}
 
-/* modal */
 .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;backdrop-filter:blur(4px)}
 .modal{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto}
 .modal h3{font-size:18px;margin-bottom:18px;font-weight:800}
@@ -105,18 +105,15 @@ tr:hover td{background:var(--card2)}
 .modal .actions button{padding:10px 20px}
 .hidden{display:none !important}
 
-/* toggle */
-.toggle{display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;padding:12px;background:var(--card2);border:1px solid var(--border);border-radius:8px;margin-bottom:14px}
-.toggle input{width:18px;height:18px;margin:0;flex-shrink:0;cursor:pointer;accent-color:var(--accent)}
-.toggle .desc{font-size:12px;color:var(--muted);margin-top:2px}
+.toggle{display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;padding:14px;background:linear-gradient(135deg,rgba(99,102,241,.1),rgba(139,92,246,.05));border:1px solid var(--accent);border-radius:8px;margin-bottom:14px}
+.toggle input{width:20px;height:20px;margin:0;flex-shrink:0;cursor:pointer;accent-color:var(--accent)}
+.toggle .desc{font-size:12px;color:var(--muted);margin-top:3px}
 
-/* empty */
 .empty{text-align:center;padding:40px 20px;color:var(--muted)}
 .empty .icon{font-size:40px;margin-bottom:10px;opacity:.5}
 
-/* toast */
 .toast-container{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:2000}
-.toast{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:12px 16px;min-width:240px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:slideIn .2s;font-size:13px;transition:all .2s}
+.toast{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:12px 16px;min-width:240px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:slideIn .2s;font-size:13px;transition:all .25s}
 .toast.success{border-left-color:var(--success)}
 .toast.error{border-left-color:var(--danger)}
 .toast.warning{border-left-color:var(--warning)}
@@ -128,12 +125,13 @@ tr:hover td{background:var(--card2)}
   aside.open{left:0}
   main{padding:16px}
   .modal .row{grid-template-columns:1fr}
+  .broadcast-panel .row{grid-template-columns:1fr}
 }
 </style>
 </head>
 <body>
 
-<!-- ══════════ LOGIN ══════════ -->
+<!-- LOGIN -->
 <div id="login-screen" class="login-screen">
   <div class="login-card">
     <div class="logo">TG Auto Control</div>
@@ -154,7 +152,7 @@ tr:hover td{background:var(--card2)}
   </div>
 </div>
 
-<!-- ══════════ APP ══════════ -->
+<!-- APP -->
 <div id="app" class="app hidden">
   <aside id="sidebar">
     <div class="brand"><span>TG</span> Auto Control</div>
@@ -182,7 +180,7 @@ tr:hover td{background:var(--card2)}
   </main>
 </div>
 
-<!-- ══════════ SCHEDULE MODAL ══════════ -->
+<!-- SCHEDULE MODAL -->
 <div id="schedule-modal" class="modal-backdrop hidden">
   <div class="modal">
     <h3 id="schedule-modal-title">New Schedule</h3>
@@ -204,7 +202,7 @@ tr:hover td{background:var(--card2)}
       <label class="toggle">
         <input type="checkbox" id="sched-broadcast" checked>
         <div>
-          <div><strong>Broadcast to ALL groups</strong></div>
+          <div><strong>🚀 Broadcast to ALL groups (1-click)</strong></div>
           <div class="desc">Send to every active postable group</div>
         </div>
       </label>
@@ -217,7 +215,7 @@ tr:hover td{background:var(--card2)}
         <select id="sched-template"><option value="">— none —</option></select>
       </div>
       <div class="field">
-        <label>Message text (optional if template selected)</label>
+        <label>Message text (or use template)</label>
         <textarea id="sched-text" placeholder="Message content..."></textarea>
       </div>
       <div class="row">
@@ -238,7 +236,7 @@ tr:hover td{background:var(--card2)}
   </div>
 </div>
 
-<!-- ══════════ ACCOUNT MODAL ══════════ -->
+<!-- ACCOUNT MODAL -->
 <div id="account-modal" class="modal-backdrop hidden">
   <div class="modal">
     <h3>Add Account</h3>
@@ -258,7 +256,7 @@ tr:hover td{background:var(--card2)}
   </div>
 </div>
 
-<!-- ══════════ TEMPLATE MODAL ══════════ -->
+<!-- TEMPLATE MODAL -->
 <div id="template-modal" class="modal-backdrop hidden">
   <div class="modal">
     <h3 id="template-modal-title">New Template</h3>
@@ -276,16 +274,10 @@ tr:hover td{background:var(--card2)}
 <div id="toasts" class="toast-container"></div>
 
 <script>
-// ════════════════════════════════════════════════════════════════════
-// API helper
-// ════════════════════════════════════════════════════════════════════
 const API = {
   req: async (url, opts = {}) => {
-    const res = await fetch(url, {
-      credentials: 'same-origin',
-      ...opts,
-      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
-    });
+    const res = await fetch(url, { credentials:'same-origin', ...opts,
+      headers: { 'Content-Type':'application/json', ...(opts.headers||{}) }});
     if (!res.ok) {
       let msg = `HTTP ${res.status}`;
       try { const j = await res.json(); msg = j.detail || j.message || msg; } catch {}
@@ -294,152 +286,62 @@ const API = {
     const ct = res.headers.get('content-type') || '';
     return ct.includes('json') ? res.json() : res.text();
   },
-  login: (u, p) => API.req('/api/login', {method:'POST', body: JSON.stringify({username:u, password:p})}),
+  login: (u,p) => API.req('/api/login', {method:'POST', body:JSON.stringify({username:u, password:p})}),
   logout: () => API.req('/api/logout', {method:'POST'}),
   me: () => API.req('/api/me'),
   stats: () => API.req('/api/stats'),
-  accounts: {
-    list: () => API.req('/api/accounts'),
-    create: (d) => API.req('/api/accounts', {method:'POST', body: JSON.stringify(d)}),
-    del: (id) => API.req(`/api/accounts/${id}`, {method:'DELETE'}),
-  },
-  groups: {
-    list: () => API.req('/api/groups'),
-    syncAll: () => API.req('/api/groups/sync-all', {method:'POST'}),
-    del: (id) => API.req(`/api/groups/${id}`, {method:'DELETE'}),
-  },
-  templates: {
-    list: () => API.req('/api/templates'),
-    create: (d) => API.req('/api/templates', {method:'POST', body: JSON.stringify(d)}),
-    update: (id, d) => API.req(`/api/templates/${id}`, {method:'PUT', body: JSON.stringify(d)}),
-    del: (id) => API.req(`/api/templates/${id}`, {method:'DELETE'}),
-  },
-  schedules: {
-    list: () => API.req('/api/schedules'),
-    create: (d) => API.req('/api/schedules', {method:'POST', body: JSON.stringify(d)}),
-    update: (id, d) => API.req(`/api/schedules/${id}`, {method:'PUT', body: JSON.stringify(d)}),
-    del: (id) => API.req(`/api/schedules/${id}`, {method:'DELETE'}),
-    action: (id, a) => API.req(`/api/schedules/${id}/${a}`, {method:'POST'}),
-  },
-  automation: {
-    startAll: () => API.req('/api/automation/start-all', {method:'POST'}),
-    stopAll: () => API.req('/api/automation/stop-all', {method:'POST'}),
-    emergency: (on) => API.req(`/api/emergency-stop?activate=${on}`, {method:'POST'}),
-  },
-  logs: (q = {}) => {
-    const p = new URLSearchParams(q).toString();
-    return API.req('/api/logs' + (p ? '?' + p : ''));
-  },
+  accounts: { list:()=>API.req('/api/accounts'), create:(d)=>API.req('/api/accounts',{method:'POST',body:JSON.stringify(d)}), del:(id)=>API.req(`/api/accounts/${id}`,{method:'DELETE'}) },
+  groups: { list:()=>API.req('/api/groups'), syncAll:()=>API.req('/api/groups/sync-all',{method:'POST'}), del:(id)=>API.req(`/api/groups/${id}`,{method:'DELETE'}) },
+  templates: { list:()=>API.req('/api/templates'), create:(d)=>API.req('/api/templates',{method:'POST',body:JSON.stringify(d)}), update:(id,d)=>API.req(`/api/templates/${id}`,{method:'PUT',body:JSON.stringify(d)}), del:(id)=>API.req(`/api/templates/${id}`,{method:'DELETE'}) },
+  schedules: { list:()=>API.req('/api/schedules'), create:(d)=>API.req('/api/schedules',{method:'POST',body:JSON.stringify(d)}), update:(id,d)=>API.req(`/api/schedules/${id}`,{method:'PUT',body:JSON.stringify(d)}), del:(id)=>API.req(`/api/schedules/${id}`,{method:'DELETE'}), action:(id,a)=>API.req(`/api/schedules/${id}/${a}`,{method:'POST'}) },
+  automation: { startAll:()=>API.req('/api/automation/start-all',{method:'POST'}), stopAll:()=>API.req('/api/automation/stop-all',{method:'POST'}), emergency:(on)=>API.req(`/api/emergency-stop?activate=${on}`,{method:'POST'}) },
+  broadcast: { preview:()=>API.req('/api/broadcast/preview'), sendNow:(d)=>API.req('/api/broadcast/send-now',{method:'POST',body:JSON.stringify(d)}) },
+  logs: (q={}) => { const p = new URLSearchParams(q).toString(); return API.req('/api/logs'+(p?'?'+p:'')); },
 };
 
-// ════════════════════════════════════════════════════════════════════
-// State
-// ════════════════════════════════════════════════════════════════════
-const state = {
-  user: null,
-  page: 'dashboard',
-  stats: null,
-  accounts: [],
-  groups: [],
-  templates: [],
-  schedules: [],
-  editingScheduleId: null,
-  editingTemplateId: null,
-  ws: null,
-};
+const state = { user:null, page:'dashboard', stats:null, accounts:[], groups:[], templates:[], schedules:[],
+  editingScheduleId:null, editingTemplateId:null, ws:null };
 
-const PAGE_TITLES = {
-  dashboard: 'Dashboard',
-  schedules: 'Schedules',
-  accounts: 'Accounts',
-  groups: 'Groups',
-  templates: 'Templates',
-  logs: 'Delivery Logs',
-};
+const PAGE_TITLES = { dashboard:'Dashboard', schedules:'Schedules', accounts:'Accounts',
+  groups:'Groups', templates:'Templates', logs:'Delivery Logs' };
 
-// ════════════════════════════════════════════════════════════════════
-// Utilities
-// ════════════════════════════════════════════════════════════════════
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
-    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
-  ));
-}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmtTime(iso){if(!iso)return '—';return String(iso).replace('T',' ').slice(0,19);}
+function fmtUptime(s){s=Math.floor(s||0);const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;if(d)return `${d}d ${h}h`;if(h)return `${h}h ${m}m`;if(m)return `${m}m ${s}s`;return `${s}s`;}
 
-function fmtTime(iso) {
-  if (!iso) return '—';
-  return String(iso).replace('T', ' ').slice(0, 19);
-}
-
-function fmtUptime(s) {
-  s = Math.floor(s || 0);
-  const d = Math.floor(s / 86400); s %= 86400;
-  const h = Math.floor(s / 3600); s %= 3600;
-  const m = Math.floor(s / 60); s %= 60;
-  if (d) return `${d}d ${h}h`;
-  if (h) return `${h}h ${m}m`;
-  if (m) return `${m}m ${s}s`;
-  return `${s}s`;
-}
-
-function toast(msg, type = 'info') {
+function toast(msg, type='info') {
   const c = document.getElementById('toasts');
   const el = document.createElement('div');
-  el.className = 'toast ' + type;
-  el.textContent = msg;
+  el.className = 'toast ' + type; el.textContent = msg;
   c.appendChild(el);
-  setTimeout(() => {
-    el.style.opacity = '0';
-    el.style.transform = 'translateX(100%)';
-    setTimeout(() => el.remove(), 250);
-  }, 3500);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(100%)'; setTimeout(()=>el.remove(), 250); }, 4000);
 }
 
 function setWsStatus(on) {
-  const dot = document.getElementById('ws-dot');
-  const lbl = document.getElementById('ws-label');
-  if (!dot) return;
-  dot.classList.toggle('on', on);
+  const dot = document.getElementById('ws-dot'); const lbl = document.getElementById('ws-label');
+  if (!dot) return; dot.classList.toggle('on', on);
   lbl.textContent = on ? 'Live connected' : 'Reconnecting…';
 }
 
-// ════════════════════════════════════════════════════════════════════
-// WebSocket
-// ════════════════════════════════════════════════════════════════════
 function connectWS() {
   try {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     state.ws = new WebSocket(`${proto}//${location.host}/ws`);
     state.ws.onopen = () => setWsStatus(true);
-    state.ws.onclose = () => {
-      setWsStatus(false);
-      setTimeout(connectWS, 3000);
-    };
-    state.ws.onerror = () => {};
-    state.ws.onmessage = (e) => {
-      try { handleWsMessage(JSON.parse(e.data)); } catch {}
-    };
+    state.ws.onclose = () => { setWsStatus(false); setTimeout(connectWS, 3000); };
+    state.ws.onmessage = (e) => { try { handleWsMessage(JSON.parse(e.data)); } catch {} };
   } catch { setTimeout(connectWS, 3000); }
 }
 
 function handleWsMessage(msg) {
   if (msg.type === 'delivery') {
     if (msg.sent !== undefined) {
-      toast(`📤 Sent: ${msg.sent} ✓  ·  ${msg.failed || 0} ✗`, msg.failed ? 'warning' : 'success');
-    } else if (msg.result === 'success') {
-      toast(`✅ Sent → ${msg.group || 'group'}`, 'success');
-    } else if (msg.result === 'failed') {
-      toast(`❌ Failed: ${msg.error || 'unknown'}`, 'error');
-    }
+      toast(`📤 Sent: ${msg.sent} ✓  ·  ${msg.failed||0} ✗`, msg.failed ? 'warning' : 'success');
+    } else if (msg.result === 'success') toast(`✅ Sent → ${msg.group||'group'}`, 'success');
+    else if (msg.result === 'failed') toast(`❌ Failed: ${msg.error||'unknown'}`, 'error');
   }
-  if (msg.type === 'groups_synced') {
-    toast(`🔄 Auto-sync: +${msg.added} new groups (total ${msg.total})`, 'info');
-  }
-  if (msg.type === 'emergency_stop') {
-    toast(msg.active ? '🚨 Emergency stop ACTIVE' : '✅ Emergency stop cleared',
-          msg.active ? 'error' : 'success');
-  }
-  // refresh current page
+  if (msg.type === 'groups_synced') toast(`🔄 Auto-sync: +${msg.added} new (total ${msg.total})`, 'info');
+  if (msg.type === 'emergency_stop') toast(msg.active?'🚨 Emergency stop ACTIVE':'✅ Cleared', msg.active?'error':'success');
   if (['delivery','schedule_update','bulk_update','groups_synced','emergency_stop'].includes(msg.type)) {
     if (state.page === 'schedules') renderSchedules();
     else if (state.page === 'dashboard') renderDashboard();
@@ -448,26 +350,17 @@ function handleWsMessage(msg) {
   }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// Auth
-// ════════════════════════════════════════════════════════════════════
 document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const errEl = document.getElementById('login-error');
   const btn = document.getElementById('login-btn');
-  errEl.textContent = '';
-  btn.disabled = true; btn.textContent = 'Signing in…';
+  errEl.textContent=''; btn.disabled=true; btn.textContent='Signing in…';
   try {
-    const username = document.getElementById('login-username').value.trim();
-    const password = document.getElementById('login-password').value;
-    const res = await API.login(username, password);
-    state.user = res.user;
-    await showApp();
-  } catch (ex) {
-    errEl.textContent = ex.message || 'Login failed';
-  } finally {
-    btn.disabled = false; btn.textContent = 'Sign In';
-  }
+    const res = await API.login(document.getElementById('login-username').value.trim(),
+                                document.getElementById('login-password').value);
+    state.user = res.user; await showApp();
+  } catch (ex) { errEl.textContent = ex.message || 'Login failed'; }
+  finally { btn.disabled=false; btn.textContent='Sign In'; }
 });
 
 document.getElementById('logout-btn').addEventListener('click', async () => {
@@ -490,19 +383,12 @@ async function showApp() {
   connectWS();
 }
 
-// ════════════════════════════════════════════════════════════════════
-// Navigation
-// ════════════════════════════════════════════════════════════════════
-document.querySelectorAll('nav a').forEach(a => {
-  a.addEventListener('click', () => switchPage(a.dataset.page));
-});
+document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => switchPage(a.dataset.page)));
 
 async function switchPage(page) {
   if (!page) return;
   state.page = page;
-  document.querySelectorAll('nav a').forEach(a => {
-    a.classList.toggle('active', a.dataset.page === page);
-  });
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.page === page));
   document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
   document.getElementById('page-actions').innerHTML = '';
   document.getElementById('page-content').innerHTML = '<div class="empty">Loading…</div>';
@@ -514,18 +400,25 @@ async function switchPage(page) {
     else if (page === 'templates') await renderTemplates();
     else if (page === 'logs') await renderLogs();
   } catch (e) {
-    document.getElementById('page-content').innerHTML =
-      `<div class="empty">Error: ${esc(e.message)}</div>`;
+    document.getElementById('page-content').innerHTML = `<div class="empty">Error: ${esc(e.message)}</div>`;
   }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// DASHBOARD
-// ════════════════════════════════════════════════════════════════════
+// ─── DASHBOARD with BROADCAST NOW ─────────────────────────────────
 async function renderDashboard() {
-  const stats = await API.stats();
-  state.stats = stats;
-  const html = `
+  const [stats, accounts, templates, preview] = await Promise.all([
+    API.stats(), API.accounts.list(), API.templates.list(), API.broadcast.preview(),
+  ]);
+  state.stats = stats; state.accounts = accounts; state.templates = templates;
+
+  const activeAccs = accounts.filter(a => a.is_active);
+  const accOpts = activeAccs.length
+    ? activeAccs.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')
+    : '<option value="">— no active accounts —</option>';
+  const tplOpts = '<option value="">— template (optional) —</option>' +
+    templates.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+
+  document.getElementById('page-content').innerHTML = `
     <div class="cards">
       <div class="card"><div class="label">Total Messages</div><div class="value">${stats.total_messages}</div></div>
       <div class="card"><div class="label">Success</div><div class="value success">${stats.success}</div></div>
@@ -536,50 +429,93 @@ async function renderDashboard() {
       <div class="card"><div class="label">Postable Groups</div><div class="value">${stats.postable_groups}</div></div>
       <div class="card"><div class="label">Uptime</div><div class="value">${fmtUptime(stats.uptime_seconds)}</div></div>
     </div>
-    ${stats.emergency_stop ? '<div class="section" style="border-color:var(--danger);background:rgba(239,68,68,.1)"><strong style="color:var(--danger)">🚨 EMERGENCY STOP IS ACTIVE</strong> — All schedules paused.</div>' : ''}
+
+    ${stats.emergency_stop ? '<div class="section" style="border-color:var(--danger);background:rgba(239,68,68,.1)"><strong style="color:var(--danger)">🚨 EMERGENCY STOP ACTIVE</strong> — All schedules paused.</div>' : ''}
+
+    <div class="broadcast-panel">
+      <h2>🚀 Broadcast to ALL Groups</h2>
+      <div class="subtitle">One click — send message to every active postable group right now</div>
+      <div class="row">
+        <div class="field">
+          <label>Account</label>
+          <select id="bc-account">${accOpts}</select>
+        </div>
+        <div class="field">
+          <label>Template (optional)</label>
+          <select id="bc-template">${tplOpts}</select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Message</label>
+        <textarea id="bc-message" placeholder="Type your message here... or pick a template above"></textarea>
+      </div>
+      <div class="preview">
+        <span>Will send to</span>
+        <span class="count">${preview.total} groups</span>
+      </div>
+      <button class="btn send-btn" id="bc-send-btn" ${preview.total===0 || activeAccs.length===0 ? 'disabled' : ''}>
+        🚀 Send Now to ALL Groups
+      </button>
+      ${preview.total===0 ? '<div style="text-align:center;margin-top:12px;color:var(--muted);font-size:12px">No postable groups — go to <strong>Groups</strong> page and sync first</div>' : ''}
+      ${activeAccs.length===0 ? '<div style="text-align:center;margin-top:12px;color:var(--muted);font-size:12px">No active accounts — add one from <strong>Accounts</strong> page</div>' : ''}
+    </div>
+
     <div class="section">
       <div class="section-header"><h2>Recent Deliveries</h2></div>
       <div id="recent-logs"><div class="empty">Loading…</div></div>
     </div>
   `;
-  document.getElementById('page-content').innerHTML = html;
+
+  // wire send now
+  const sendBtn = document.getElementById('bc-send-btn');
+  if (sendBtn) {
+    sendBtn.addEventListener('click', async () => {
+      const account_id = parseInt(document.getElementById('bc-account').value);
+      const template_id = parseInt(document.getElementById('bc-template').value) || null;
+      const message = document.getElementById('bc-message').value.trim();
+      if (!account_id) return toast('Pick an account', 'error');
+      if (!message && !template_id) return toast('Enter message or pick template', 'error');
+      if (!confirm(`Send this message to ALL ${preview.total} groups now?`)) return;
+      sendBtn.disabled = true;
+      sendBtn.textContent = `⏳ Sending to ${preview.total} groups… please wait`;
+      try {
+        const r = await API.broadcast.sendNow({account_id, message, template_id});
+        toast(`✅ Sent ${r.sent}/${r.total_groups} (${r.failed} failed)`, r.failed ? 'warning' : 'success');
+        document.getElementById('bc-message').value = '';
+        document.getElementById('bc-template').value = '';
+      } catch (e) { toast('Error: ' + e.message, 'error'); }
+      finally { sendBtn.disabled = false; sendBtn.textContent = '🚀 Send Now to ALL Groups'; }
+    });
+  }
+
   try {
     const logs = await API.logs({limit: 10});
-    const body = logs.length ? `
+    document.getElementById('recent-logs').innerHTML = logs.length ? `
       <table>
         <thead><tr><th>Time</th><th>Group</th><th>Result</th><th>Preview</th></tr></thead>
         <tbody>${logs.map(l => `<tr>
           <td>${fmtTime(l.created_at)}</td>
-          <td>${esc(l.group_title || '—')}</td>
+          <td>${esc(l.group_title||'—')}</td>
           <td><span class="badge ${l.result}">${l.result}</span></td>
-          <td>${esc((l.message_preview || '').slice(0, 60))}</td>
+          <td>${esc((l.message_preview||'').slice(0,60))}</td>
         </tr>`).join('')}</tbody>
       </table>` : '<div class="empty"><div class="icon">📭</div>No deliveries yet</div>';
-    document.getElementById('recent-logs').innerHTML = body;
   } catch (e) {
     document.getElementById('recent-logs').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
   }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// SCHEDULES (main page)
-// ════════════════════════════════════════════════════════════════════
+// ─── SCHEDULES ────────────────────────────────────────────────────
 async function renderSchedules() {
   const [schedules, accounts, groups, templates, stats] = await Promise.all([
-    API.schedules.list(),
-    API.accounts.list(),
-    API.groups.list(),
-    API.templates.list(),
-    API.stats(),
+    API.schedules.list(), API.accounts.list(), API.groups.list(),
+    API.templates.list(), API.stats(),
   ]);
-  state.schedules = schedules;
-  state.accounts = accounts;
-  state.groups = groups;
-  state.templates = templates;
-  state.stats = stats;
+  state.schedules = schedules; state.accounts = accounts;
+  state.groups = groups; state.templates = templates; state.stats = stats;
 
   const emergBtn = stats.emergency_stop
-    ? `<button class="btn success" id="emergency-btn">✅ Clear Emergency Stop</button>`
+    ? `<button class="btn success" id="emergency-btn">✅ Clear Emergency</button>`
     : `<button class="btn danger" id="emergency-btn">🚨 Emergency Stop</button>`;
 
   document.getElementById('page-actions').innerHTML = `
@@ -592,15 +528,14 @@ async function renderSchedules() {
   const rows = schedules.map(s => {
     const acc = accounts.find(a => a.id === s.account_id);
     const target = s.broadcast_all
-      ? `<span class="badge all">ALL GROUPS</span>`
-      : `<span class="badge single">${esc(s.group_title || 'Single')}</span>`;
-    const statusBadge = `<span class="badge ${s.status}">${s.status}</span>`;
+      ? `<span class="badge all">🚀 ALL GROUPS</span>`
+      : `<span class="badge single">${esc(s.group_title||'Single')}</span>`;
     return `<tr>
       <td><strong>${esc(s.name)}</strong></td>
-      <td>${esc(acc ? acc.name : '—')}</td>
+      <td>${esc(acc?acc.name:'—')}</td>
       <td>${target}</td>
       <td>${s.interval_seconds}s</td>
-      <td>${statusBadge}</td>
+      <td><span class="badge ${s.status}">${s.status}</span></td>
       <td>${s.next_run_at ? fmtTime(s.next_run_at) : '—'}</td>
       <td>${s.last_run_at ? fmtTime(s.last_run_at) : '—'}</td>
       <td>
@@ -616,7 +551,7 @@ async function renderSchedules() {
     </tr>`;
   }).join('');
 
-  const html = schedules.length ? `
+  document.getElementById('page-content').innerHTML = schedules.length ? `
     <div class="section">
       <table>
         <thead><tr>
@@ -626,61 +561,45 @@ async function renderSchedules() {
         <tbody>${rows}</tbody>
       </table>
     </div>
-  ` : `<div class="empty"><div class="icon">⏰</div>No schedules yet. Click <strong>+ New Schedule</strong> to create one.</div>`;
-
-  document.getElementById('page-content').innerHTML = html;
+  ` : `<div class="empty"><div class="icon">⏰</div>No schedules yet. Click <strong>+ New Schedule</strong>.</div>`;
 
   document.getElementById('new-schedule-btn').addEventListener('click', () => openScheduleModal(null));
   document.getElementById('start-all-btn').addEventListener('click', async () => {
-    try {
-      const r = await API.automation.startAll();
+    try { const r = await API.automation.startAll();
       toast(`▶ Started ${r.started} (skipped ${r.skipped})`, 'success');
       await renderSchedules();
     } catch (e) { toast('Error: ' + e.message, 'error'); }
   });
   document.getElementById('stop-all-btn').addEventListener('click', async () => {
-    try {
-      const r = await API.automation.stopAll();
+    try { const r = await API.automation.stopAll();
       toast(`⏹ Stopped ${r.stopped}`, 'success');
       await renderSchedules();
     } catch (e) { toast('Error: ' + e.message, 'error'); }
   });
   document.getElementById('emergency-btn').addEventListener('click', async () => {
     const on = !state.stats.emergency_stop;
-    try {
-      await API.automation.emergency(on);
-      toast(on ? '🚨 Emergency stop ACTIVE' : '✅ Cleared', on ? 'error' : 'success');
+    try { await API.automation.emergency(on);
+      toast(on?'🚨 Emergency ACTIVE':'✅ Cleared', on?'error':'success');
       await renderSchedules();
     } catch (e) { toast('Error: ' + e.message, 'error'); }
   });
 }
 
-// ════════════════════════════════════════════════════════════════════
-// SCHEDULE MODAL
-// ════════════════════════════════════════════════════════════════════
 function openScheduleModal(sched) {
   state.editingScheduleId = sched ? sched.id : null;
   document.getElementById('schedule-modal-title').textContent = sched ? 'Edit Schedule' : 'New Schedule';
 
-  // account options
   document.getElementById('sched-account').innerHTML = state.accounts.length
-    ? state.accounts.map(a =>
-        `<option value="${a.id}" ${a.is_active ? '' : 'disabled'}>${esc(a.name)}${a.is_active ? '' : ' (offline)'}</option>`
-      ).join('')
+    ? state.accounts.map(a => `<option value="${a.id}" ${a.is_active?'':'disabled'}>${esc(a.name)}${a.is_active?'':' (offline)'}</option>`).join('')
     : '<option value="">— no accounts —</option>';
 
-  // group options (active only)
   const activeGroups = state.groups.filter(g => g.is_active);
-  document.getElementById('sched-group').innerHTML =
-    '<option value="">— select group —</option>' +
+  document.getElementById('sched-group').innerHTML = '<option value="">— select group —</option>' +
     activeGroups.map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join('');
 
-  // template options
-  document.getElementById('sched-template').innerHTML =
-    '<option value="">— none —</option>' +
+  document.getElementById('sched-template').innerHTML = '<option value="">— none —</option>' +
     state.templates.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
 
-  // reset & populate
   if (sched) {
     document.getElementById('sched-name').value = sched.name || '';
     document.getElementById('sched-account').value = sched.account_id || '';
@@ -696,7 +615,6 @@ function openScheduleModal(sched) {
     document.getElementById('sched-broadcast').checked = true;
     document.getElementById('sched-interval').value = 60;
   }
-
   updateGroupFieldVisibility();
   document.getElementById('schedule-modal').classList.remove('hidden');
 }
@@ -705,7 +623,6 @@ function updateGroupFieldVisibility() {
   const bc = document.getElementById('sched-broadcast').checked;
   document.getElementById('sched-group-field').style.display = bc ? 'none' : 'block';
 }
-
 document.getElementById('sched-broadcast').addEventListener('change', updateGroupFieldVisibility);
 
 document.getElementById('schedule-form').addEventListener('submit', async (e) => {
@@ -727,86 +644,57 @@ document.getElementById('schedule-form').addEventListener('submit', async (e) =>
   if (!payload.account_id) return toast('Account required', 'error');
   if (payload.interval_seconds < 60) return toast('Interval min 60s', 'error');
   try {
-    if (state.editingScheduleId) {
-      await API.schedules.update(state.editingScheduleId, payload);
-      toast('Schedule updated', 'success');
-    } else {
-      await API.schedules.create(payload);
-      toast('Schedule created', 'success');
-    }
+    if (state.editingScheduleId) { await API.schedules.update(state.editingScheduleId, payload); toast('Schedule updated', 'success'); }
+    else { await API.schedules.create(payload); toast('Schedule created', 'success'); }
     document.getElementById('schedule-modal').classList.add('hidden');
     await renderSchedules();
-  } catch (ex) {
-    toast('Error: ' + ex.message, 'error');
-  }
+  } catch (ex) { toast('Error: ' + ex.message, 'error'); }
 });
 
-// global schedule actions
-const ACTION_LABELS = { start: 'started', pause: 'paused', resume: 'resumed', stop: 'stopped' };
+const ACTION_LABELS = { start:'started', pause:'paused', resume:'resumed', stop:'stopped' };
 window.schedAction = async (id, action) => {
-  try {
-    await API.schedules.action(id, action);
-    toast(`Schedule ${ACTION_LABELS[action] || action}`, 'success');
+  try { await API.schedules.action(id, action);
+    toast(`Schedule ${ACTION_LABELS[action]||action}`, 'success');
     await renderSchedules();
   } catch (e) { toast('Error: ' + e.message, 'error'); }
 };
-window.editSchedule = (id) => {
-  const s = state.schedules.find(x => x.id === id);
-  if (!s) return;
-  openScheduleModal(s);
-};
+window.editSchedule = (id) => { const s = state.schedules.find(x => x.id === id); if (s) openScheduleModal(s); };
 window.deleteSchedule = async (id) => {
   if (!confirm('Delete this schedule?')) return;
-  try {
-    await API.schedules.del(id);
-    toast('Schedule deleted', 'success');
-    await renderSchedules();
-  } catch (e) { toast('Error: ' + e.message, 'error'); }
+  try { await API.schedules.del(id); toast('Schedule deleted', 'success'); await renderSchedules(); }
+  catch (e) { toast('Error: ' + e.message, 'error'); }
 };
 
-// ════════════════════════════════════════════════════════════════════
-// ACCOUNTS
-// ════════════════════════════════════════════════════════════════════
+// ─── ACCOUNTS ─────────────────────────────────────────────────────
 async function renderAccounts() {
   const accounts = await API.accounts.list();
   state.accounts = accounts;
-
-  document.getElementById('page-actions').innerHTML =
-    `<button class="btn" id="new-account-btn">+ Add Account</button>`;
-
-  const rows = accounts.map(a => `<tr>
-    <td><strong>${esc(a.name)}</strong></td>
-    <td>${esc(a.phone || '—')}</td>
-    <td>${a.is_active ? '<span class="badge success">CONNECTED</span>' : '<span class="badge failed">OFFLINE</span>'}</td>
-    <td>${fmtTime(a.connected_at)}</td>
-    <td style="color:var(--danger);font-size:12px">${esc((a.last_error || '').slice(0, 60))}</td>
-    <td><button class="btn sm danger" onclick="window.deleteAccount(${a.id})">🗑</button></td>
-  </tr>`).join('');
-
+  document.getElementById('page-actions').innerHTML = `<button class="btn" id="new-account-btn">+ Add Account</button>`;
   document.getElementById('page-content').innerHTML = accounts.length ? `
     <div class="section">
       <table>
         <thead><tr><th>Name</th><th>Phone</th><th>Status</th><th>Connected</th><th>Last Error</th><th></th></tr></thead>
-        <tbody>${rows}</tbody>
+        <tbody>${accounts.map(a => `<tr>
+          <td><strong>${esc(a.name)}</strong></td>
+          <td>${esc(a.phone||'—')}</td>
+          <td>${a.is_active?'<span class="badge success">CONNECTED</span>':'<span class="badge failed">OFFLINE</span>'}</td>
+          <td>${fmtTime(a.connected_at)}</td>
+          <td style="color:var(--danger);font-size:12px">${esc((a.last_error||'').slice(0,60))}</td>
+          <td><button class="btn sm danger" onclick="window.deleteAccount(${a.id})">🗑</button></td>
+        </tr>`).join('')}</tbody>
       </table>
     </div>
-  ` : `<div class="empty"><div class="icon">👤</div>No accounts yet. Add one from the bot (<code>/addaccount</code>) or click <strong>+ Add Account</strong>.</div>`;
-
+  ` : `<div class="empty"><div class="icon">👤</div>No accounts. Add via bot (<code>/addaccount</code>) or <strong>+ Add Account</strong>.</div>`;
   document.getElementById('new-account-btn').addEventListener('click', () => {
     document.getElementById('account-form').reset();
     document.getElementById('account-modal').classList.remove('hidden');
   });
 }
-
 window.deleteAccount = async (id) => {
-  if (!confirm('Delete this account? This will disconnect it.')) return;
-  try {
-    await API.accounts.del(id);
-    toast('Account deleted', 'success');
-    await renderAccounts();
-  } catch (e) { toast('Error: ' + e.message, 'error'); }
+  if (!confirm('Delete this account?')) return;
+  try { await API.accounts.del(id); toast('Deleted', 'success'); await renderAccounts(); }
+  catch (e) { toast('Error: ' + e.message, 'error'); }
 };
-
 document.getElementById('account-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const payload = {
@@ -816,95 +704,68 @@ document.getElementById('account-form').addEventListener('submit', async (e) => 
     api_id: parseInt(document.getElementById('acc-api-id').value),
     api_hash: document.getElementById('acc-api-hash').value.trim(),
   };
-  try {
-    await API.accounts.create(payload);
-    toast('Account added — connecting…', 'success');
-    document.getElementById('account-modal').classList.add('hidden');
-    await renderAccounts();
-  } catch (ex) {
-    toast('Error: ' + ex.message, 'error');
-  }
+  try { await API.accounts.create(payload); toast('Account added — connecting…','success');
+    document.getElementById('account-modal').classList.add('hidden'); await renderAccounts();
+  } catch (ex) { toast('Error: ' + ex.message, 'error'); }
 });
 
-// ════════════════════════════════════════════════════════════════════
-// GROUPS
-// ════════════════════════════════════════════════════════════════════
+// ─── GROUPS ───────────────────────────────────────────────────────
 async function renderGroups() {
   const groups = await API.groups.list();
   state.groups = groups;
-
-  document.getElementById('page-actions').innerHTML =
-    `<button class="btn" id="sync-all-btn">🔄 Sync All Groups</button>`;
-
-  const rows = groups.map(g => `<tr>
-    <td><strong>${esc(g.title)}</strong></td>
-    <td>${g.username ? '@' + esc(g.username) : '—'}</td>
-    <td>${esc(g.account_name || '—')}</td>
-    <td>${g.can_post ? '<span class="badge success">YES</span>' : '<span class="badge failed">NO</span>'}</td>
-    <td>${g.is_active ? '<span class="badge success">ACTIVE</span>' : '<span class="badge stopped">OFF</span>'}</td>
-    <td>${fmtTime(g.last_activity)}</td>
-    <td><button class="btn sm danger" onclick="window.deleteGroup(${g.id})">🗑</button></td>
-  </tr>`).join('');
-
+  document.getElementById('page-actions').innerHTML = `<button class="btn" id="sync-all-btn">🔄 Sync All Groups</button>`;
   document.getElementById('page-content').innerHTML = groups.length ? `
     <div class="section">
       <table>
         <thead><tr><th>Title</th><th>Username</th><th>Account</th><th>Can Post</th><th>Status</th><th>Last Activity</th><th></th></tr></thead>
-        <tbody>${rows}</tbody>
+        <tbody>${groups.map(g => `<tr>
+          <td><strong>${esc(g.title)}</strong></td>
+          <td>${g.username?'@'+esc(g.username):'—'}</td>
+          <td>${esc(g.account_name||'—')}</td>
+          <td>${g.can_post?'<span class="badge success">YES</span>':'<span class="badge failed">NO</span>'}</td>
+          <td>${g.is_active?'<span class="badge success">ACTIVE</span>':'<span class="badge stopped">OFF</span>'}</td>
+          <td>${fmtTime(g.last_activity)}</td>
+          <td><button class="btn sm danger" onclick="window.deleteGroup(${g.id})">🗑</button></td>
+        </tr>`).join('')}</tbody>
       </table>
     </div>
-  ` : `<div class="empty"><div class="icon">👥</div>No groups yet. Click <strong>🔄 Sync All Groups</strong> to fetch from connected accounts.<br><span style="font-size:12px">Groups auto-sync every 5 minutes.</span></div>`;
-
+  ` : `<div class="empty"><div class="icon">👥</div>No groups. Click <strong>🔄 Sync All Groups</strong>.<br><span style="font-size:12px">Auto-sync every 5 min.</span></div>`;
   document.getElementById('sync-all-btn').addEventListener('click', async () => {
     const btn = document.getElementById('sync-all-btn');
-    btn.disabled = true; btn.textContent = 'Syncing…';
-    try {
-      const r = await API.groups.syncAll();
-      toast(`🔄 Synced ${r.total} groups (+${r.added} new)`, 'success');
-      await renderGroups();
+    btn.disabled=true; btn.textContent='Syncing…';
+    try { const r = await API.groups.syncAll();
+      toast(`🔄 Synced ${r.total} (+${r.added} new)`, 'success'); await renderGroups();
     } catch (e) { toast('Error: ' + e.message, 'error'); }
-    finally { btn.disabled = false; btn.textContent = '🔄 Sync All Groups'; }
+    finally { btn.disabled=false; btn.textContent='🔄 Sync All Groups'; }
   });
 }
-
 window.deleteGroup = async (id) => {
   if (!confirm('Delete this group?')) return;
-  try {
-    await API.groups.del(id);
-    toast('Group deleted', 'success');
-    await renderGroups();
-  } catch (e) { toast('Error: ' + e.message, 'error'); }
+  try { await API.groups.del(id); toast('Deleted','success'); await renderGroups(); }
+  catch (e) { toast('Error: ' + e.message, 'error'); }
 };
 
-// ════════════════════════════════════════════════════════════════════
-// TEMPLATES
-// ════════════════════════════════════════════════════════════════════
+// ─── TEMPLATES ────────────────────────────────────────────────────
 async function renderTemplates() {
   const templates = await API.templates.list();
   state.templates = templates;
-
-  document.getElementById('page-actions').innerHTML =
-    `<button class="btn" id="new-template-btn">+ New Template</button>`;
-
-  const rows = templates.map(t => `<tr>
-    <td><strong>${esc(t.name)}</strong></td>
-    <td>${esc((t.content || '').slice(0, 80))}</td>
-    <td>${fmtTime(t.updated_at)}</td>
-    <td>
-      <button class="btn sm ghost" onclick="window.editTemplate(${t.id})">✏</button>
-      <button class="btn sm danger" onclick="window.deleteTemplate(${t.id})">🗑</button>
-    </td>
-  </tr>`).join('');
-
+  document.getElementById('page-actions').innerHTML = `<button class="btn" id="new-template-btn">+ New Template</button>`;
   document.getElementById('page-content').innerHTML = templates.length ? `
     <div class="section">
       <table>
         <thead><tr><th>Name</th><th>Preview</th><th>Updated</th><th></th></tr></thead>
-        <tbody>${rows}</tbody>
+        <tbody>${templates.map(t => `<tr>
+          <td><strong>${esc(t.name)}</strong></td>
+          <td>${esc((t.content||'').slice(0,80))}</td>
+          <td>${fmtTime(t.updated_at)}</td>
+          <td>
+            <button class="btn sm ghost" onclick="window.editTemplate(${t.id})">✏</button>
+            <button class="btn sm danger" onclick="window.deleteTemplate(${t.id})">🗑</button>
+          </td>
+        </tr>`).join('')}</tbody>
       </table>
     </div>
-  ` : `<div class="empty"><div class="icon">📝</div>No templates yet. Click <strong>+ New Template</strong>.</div>`;
-
+  ` : `<div class="empty"><div class="icon">📝</div>No templates. Click <strong>+ New Template</strong>.</div>`;
   document.getElementById('new-template-btn').addEventListener('click', () => {
     state.editingTemplateId = null;
     document.getElementById('template-modal-title').textContent = 'New Template';
@@ -912,52 +773,34 @@ async function renderTemplates() {
     document.getElementById('template-modal').classList.remove('hidden');
   });
 }
-
 window.editTemplate = (id) => {
-  const t = state.templates.find(x => x.id === id);
-  if (!t) return;
+  const t = state.templates.find(x => x.id === id); if (!t) return;
   state.editingTemplateId = id;
   document.getElementById('template-modal-title').textContent = 'Edit Template';
   document.getElementById('tpl-name').value = t.name || '';
   document.getElementById('tpl-content').value = t.content || '';
   document.getElementById('template-modal').classList.remove('hidden');
 };
-
 window.deleteTemplate = async (id) => {
   if (!confirm('Delete this template?')) return;
-  try {
-    await API.templates.del(id);
-    toast('Template deleted', 'success');
-    await renderTemplates();
-  } catch (e) { toast('Error: ' + e.message, 'error'); }
+  try { await API.templates.del(id); toast('Deleted','success'); await renderTemplates(); }
+  catch (e) { toast('Error: ' + e.message, 'error'); }
 };
-
 document.getElementById('template-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const payload = {
-    name: document.getElementById('tpl-name').value.trim(),
-    content: document.getElementById('tpl-content').value.trim(),
-    is_draft: false,
-  };
+  const payload = { name: document.getElementById('tpl-name').value.trim(),
+                    content: document.getElementById('tpl-content').value.trim(), is_draft:false };
   try {
-    if (state.editingTemplateId) {
-      await API.templates.update(state.editingTemplateId, payload);
-      toast('Template updated', 'success');
-    } else {
-      await API.templates.create(payload);
-      toast('Template created', 'success');
-    }
+    if (state.editingTemplateId) { await API.templates.update(state.editingTemplateId, payload); toast('Updated','success'); }
+    else { await API.templates.create(payload); toast('Created','success'); }
     document.getElementById('template-modal').classList.add('hidden');
     await renderTemplates();
   } catch (ex) { toast('Error: ' + ex.message, 'error'); }
 });
 
-// ════════════════════════════════════════════════════════════════════
-// LOGS
-// ════════════════════════════════════════════════════════════════════
+// ─── LOGS ─────────────────────────────────────────────────────────
 async function renderLogs() {
   const logs = await API.logs({limit: 200});
-
   document.getElementById('page-actions').innerHTML = '';
   document.getElementById('page-content').innerHTML = `
     <div class="section">
@@ -977,65 +820,40 @@ async function renderLogs() {
     </div>
   `;
   renderLogTable(logs);
-
   document.getElementById('log-refresh').addEventListener('click', async () => {
     const q = { limit: 200 };
     const s = document.getElementById('log-search').value.trim();
     const r = document.getElementById('log-result').value;
-    if (s) q.search = s;
-    if (r) q.result = r;
-    try {
-      renderLogTable(await API.logs(q));
-    } catch (e) { toast('Error: ' + e.message, 'error'); }
+    if (s) q.search = s; if (r) q.result = r;
+    try { renderLogTable(await API.logs(q)); } catch (e) { toast('Error: '+e.message,'error'); }
   });
 }
-
 function renderLogTable(logs) {
-  const html = logs.length ? `
+  document.getElementById('log-table').innerHTML = logs.length ? `
     <table>
-      <thead><tr>
-        <th>Time</th><th>Group</th><th>Result</th><th>Preview</th><th>Error</th>
-      </tr></thead>
+      <thead><tr><th>Time</th><th>Group</th><th>Result</th><th>Preview</th><th>Error</th></tr></thead>
       <tbody>${logs.map(l => `<tr>
         <td style="white-space:nowrap">${fmtTime(l.created_at)}</td>
-        <td>${esc(l.group_title || '—')}</td>
+        <td>${esc(l.group_title||'—')}</td>
         <td><span class="badge ${l.result}">${l.result}</span></td>
-        <td>${esc((l.message_preview || '').slice(0, 50))}</td>
-        <td style="color:var(--danger);font-size:12px">${l.error ? esc(l.error.slice(0, 60)) : '—'}</td>
+        <td>${esc((l.message_preview||'').slice(0,50))}</td>
+        <td style="color:var(--danger);font-size:12px">${l.error?esc(l.error.slice(0,60)):'—'}</td>
       </tr>`).join('')}</tbody>
     </table>
-  ` : '<div class="empty"><div class="icon">📜</div>No logs found</div>';
-  document.getElementById('log-table').innerHTML = html;
+  ` : '<div class="empty"><div class="icon">📜</div>No logs</div>';
 }
 
-// ════════════════════════════════════════════════════════════════════
-// Modal cancel buttons (global)
-// ════════════════════════════════════════════════════════════════════
-document.querySelectorAll('[data-cancel]').forEach(btn => {
-  btn.addEventListener('click', (e) => {
-    const modal = e.target.closest('.modal-backdrop');
-    if (modal) modal.classList.add('hidden');
-  });
-});
+// Modal cancel + backdrop
+document.querySelectorAll('[data-cancel]').forEach(btn => btn.addEventListener('click', e => {
+  const m = e.target.closest('.modal-backdrop'); if (m) m.classList.add('hidden');
+}));
+document.querySelectorAll('.modal-backdrop').forEach(bd => bd.addEventListener('click', e => {
+  if (e.target === bd) bd.classList.add('hidden');
+}));
 
-// Close modal on backdrop click
-document.querySelectorAll('.modal-backdrop').forEach(bd => {
-  bd.addEventListener('click', (e) => {
-    if (e.target === bd) bd.classList.add('hidden');
-  });
-});
-
-// ════════════════════════════════════════════════════════════════════
 // Init
-// ════════════════════════════════════════════════════════════════════
 (async function init() {
-  try {
-    const me = await API.me();
-    state.user = me;
-    await showApp();
-  } catch {
-    showLogin();
-  }
+  try { state.user = await API.me(); await showApp(); } catch { showLogin(); }
 })();
 </script>
 </body>
