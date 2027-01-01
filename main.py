@@ -1,16 +1,18 @@
 """
-TG Auto Control — Complete Backend (v1.1)
-FastAPI + Telethon + Async SQLAlchemy + Scheduler + Control Bot + WebSocket
-+ Auto-sync groups + broadcast_all (ek schedule = saare groups)
+TG Auto Control — Complete Backend (v1.2)
++ One-click broadcast to ALL groups
++ Schedule management (create / start / pause / resume / stop / delete)
++ Auto-sync groups every 5 min
++ Control Bot + WebSocket
 """
-import os, json, asyncio, logging, secrets, hashlib, hmac, base64, time
+import os, asyncio, logging, secrets, hashlib, hmac, base64, time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional, List, Dict
 from collections import defaultdict
 
 from fastapi import FastAPI, Depends, HTTPException, Request, Response, WebSocket, WebSocketDisconnect, Cookie
-from fastapi.responses import FileResponse, JSONResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import (Column, Integer, String, Text, Boolean, DateTime,
@@ -35,14 +37,14 @@ API_ID = int(os.getenv("TELEGRAM_API_ID", "0") or "0")
 API_HASH = os.getenv("TELEGRAM_API_HASH", "")
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "HR1904")
 ADMIN_TG_IDS = [int(x) for x in os.getenv("ADMIN_TELEGRAM_IDS", "").split(",") if x.strip()]
 SESSION_SECRET = os.getenv("SESSION_SECRET", "tgac-" + secrets.token_hex(24))
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./tgac.db")
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "8000"))
 MIN_INTERVAL = 60
-AUTO_SYNC_INTERVAL = int(os.getenv("AUTO_SYNC_INTERVAL", "300"))  # 5 min default
+AUTO_SYNC_INTERVAL = int(os.getenv("AUTO_SYNC_INTERVAL", "300"))
 APP_START = datetime.utcnow()
 ACCOUNT_TAG = "@iRelatable"
 
@@ -67,36 +69,23 @@ def with_tag(name: str) -> str:
     if name.endswith(ACCOUNT_TAG): return name
     return f"{name} {ACCOUNT_TAG}"
 
-# ─── Premium Emoji helpers ────────────────────────────────────────────
 def esc_html(s: str) -> str:
     return str(s or '').replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')
 
 EM = {
-    'sparkle': '5143297927657031854',
-    'status':  '5143592446449419900',
-    'check':   '5132137111540991571',
-    'rocket':  '5132243192938235635',
-    'star':    '5143153616755885682',
-    'fire':    '5143202536433386993',
-    'bolt':    '5048727218860066837',
-    'shield':  '5141270582834235142',
-    'msg':     '5129690358866773961',
-    'group':   '5132334611317131089',
-    'clock':   '5048692107502421956',
-    'chart':   '5078161583222294579',
-    'add':     '5118660350274701026',
-    'phone':   '5131854970844350666',
-    'code':    '5141229956738582587',
-    'lock':    '5154412117608105538',
-    'ok':      '5055719301063902777',
-    'play':    '5091739125896185909',
-    'pause':   '5100606627044657195',
-    'stop':    '5086924519096977641',
-    'sync':    '5078163928274437625',
-    'settings':'5075702048725403760',
-    'list':    '5076053097877341928',
-    'send':    '5087244124793341368',
-    'home':    '5049000503334143822',
+    'sparkle': '5143297927657031854', 'status': '5143592446449419900',
+    'check': '5132137111540991571', 'rocket': '5132243192938235635',
+    'star': '5143153616755885682', 'fire': '5143202536433386993',
+    'bolt': '5048727218860066837', 'shield': '5141270582834235142',
+    'msg': '5129690358866773961', 'group': '5132334611317131089',
+    'clock': '5048692107502421956', 'chart': '5078161583222294579',
+    'add': '5118660350274701026', 'phone': '5131854970844350666',
+    'code': '5141229956738582587', 'lock': '5154412117608105538',
+    'ok': '5055719301063902777', 'play': '5091739125896185909',
+    'pause': '5100606627044657195', 'stop': '5086924519096977641',
+    'sync': '5078163928274437625', 'settings': '5075702048725403760',
+    'list': '5076053097877341928', 'send': '5087244124793341368',
+    'home': '5049000503334143822',
 }
 
 def E(name: str) -> str:
@@ -163,7 +152,7 @@ class AutomationSchedule(Base):
     status = Column(String(32), default="stopped")
     next_run_at = Column(DateTime, nullable=True)
     last_run_at = Column(DateTime, nullable=True)
-    broadcast_all = Column(Boolean, default=True)   # default: saare groups me bheje
+    broadcast_all = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class MessageDeliveryLog(Base):
@@ -205,25 +194,21 @@ async def get_db():
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # Auto-migrate: broadcast_all column for existing DBs
         try:
             await conn.execute(sa_text(
-                "ALTER TABLE automation_schedules ADD COLUMN broadcast_all BOOLEAN DEFAULT 1"
-            ))
-            log.info("Migrated: added broadcast_all column")
+                "ALTER TABLE automation_schedules ADD COLUMN broadcast_all BOOLEAN DEFAULT 1"))
+            log.info("Migrated: broadcast_all column added")
         except Exception:
-            pass  # already exists
-
+            pass
     async with AsyncSessionLocal() as db:
         res = await db.execute(select(AdminUser).where(AdminUser.username == ADMIN_USERNAME))
         if not res.scalar_one_or_none():
             db.add(AdminUser(username=ADMIN_USERNAME, password_hash=pwd_ctx.hash(ADMIN_PASSWORD)))
             await db.commit()
-            log.info(f"Created admin user '{ADMIN_USERNAME}'")
-
+            log.info(f"Admin user '{ADMIN_USERNAME}' created")
         res = await db.execute(select(AutomationSchedule).where(
             and_(AutomationSchedule.status == "running",
-                 AutomationSchedule.next_run_at == None)))  # noqa: E711
+                 AutomationSchedule.next_run_at == None)))
         for s in res.scalars().all():
             s.next_run_at = datetime.utcnow() + timedelta(
                 seconds=max(s.interval_seconds or MIN_INTERVAL, MIN_INTERVAL))
@@ -369,7 +354,7 @@ class Scheduler:
         if not self.task:
             self.running = True
             self.task = asyncio.create_task(self._loop())
-            log.info(f"Scheduler loop started (auto-sync every {AUTO_SYNC_INTERVAL}s)")
+            log.info(f"Scheduler started (auto-sync={AUTO_SYNC_INTERVAL}s)")
 
     async def stop(self):
         self.running = False
@@ -388,7 +373,6 @@ class Scheduler:
                 log.exception("Scheduler tick error")
             await asyncio.sleep(5)
 
-    # ─── AUTO-SYNC GROUPS ────────────────────────────────────────
     async def _maybe_auto_sync(self):
         if self.emergency_stop: return
         now = datetime.utcnow()
@@ -400,27 +384,23 @@ class Scheduler:
     async def _auto_sync_groups(self):
         async with AsyncSessionLocal() as db:
             res = await db.execute(select(TelegramAccount).where(
-                TelegramAccount.is_active == True))  # noqa: E712
+                TelegramAccount.is_active == True))
             accs = res.scalars().all()
             total = 0; added = 0
             for acc in accs:
-                if acc.id not in tg_manager.clients:
-                    continue
+                if acc.id not in tg_manager.clients: continue
                 try:
                     dialogs = await tg_manager.dialogs(acc.id)
                 except Exception as e:
-                    log.error(f"Auto-sync failed acc={acc.id}: {e}")
-                    continue
+                    log.error(f"Auto-sync failed acc={acc.id}: {e}"); continue
                 for d in dialogs:
                     r2 = await db.execute(select(TelegramGroup).where(
                         and_(TelegramGroup.account_id == acc.id,
                              TelegramGroup.group_id == d["group_id"])))
                     ex = r2.scalar_one_or_none()
                     if ex:
-                        ex.title = d["title"]
-                        ex.can_post = d["can_post"]
-                        ex.username = d["username"]
-                        ex.is_active = True
+                        ex.title = d["title"]; ex.can_post = d["can_post"]
+                        ex.username = d["username"]; ex.is_active = True
                     else:
                         db.add(TelegramGroup(
                             account_id=acc.id, group_id=d["group_id"],
@@ -430,20 +410,17 @@ class Scheduler:
                     total += 1
             await db.commit()
             if added:
-                log.info(f"Auto-sync: +{added} new groups (total={total})")
+                log.info(f"Auto-sync: +{added} new (total={total})")
                 await ws_manager.broadcast(
                     {"type": "groups_synced", "added": added, "total": total})
-            else:
-                log.debug(f"Auto-sync done: total={total}, no new")
 
-    # ─── TICK / EXECUTE ──────────────────────────────────────────
     async def _tick(self):
         if self.emergency_stop: return
         async with AsyncSessionLocal() as db:
             now = datetime.utcnow()
             res = await db.execute(select(AutomationSchedule).where(
                 and_(AutomationSchedule.status == "running",
-                     AutomationSchedule.next_run_at != None,      # noqa: E711
+                     AutomationSchedule.next_run_at != None,
                      AutomationSchedule.next_run_at <= now)))
             for s in res.scalars().all():
                 await self._execute(s, db)
@@ -458,16 +435,14 @@ class Scheduler:
                 seconds=max(sched.interval_seconds, MIN_INTERVAL))
             await db.commit(); return
 
-        # resolve message text
         text = sched.message_text
         if not text and sched.template_id:
             tpl = await db.get(MessageTemplate, sched.template_id)
             if tpl: text = tpl.content
         if not text:
             sched.status = "paused"; await db.commit()
-            log.warning(f"Schedule {sched.id}: no message text"); return
+            log.warning(f"Schedule {sched.id}: no text"); return
 
-        # account check
         acc = await db.get(TelegramAccount, sched.account_id) if sched.account_id else None
         if not acc or not acc.is_active or sched.account_id not in tg_manager.clients:
             db.add(MessageDeliveryLog(
@@ -483,11 +458,10 @@ class Scheduler:
                  "error": "Account not connected"})
             return
 
-        # ── TARGET GROUPS ────────────────────────────────────────
         if sched.broadcast_all:
             gres = await db.execute(select(TelegramGroup).where(
-                and_(TelegramGroup.is_active == True,      # noqa: E712
-                     TelegramGroup.can_post == True)))     # noqa: E712
+                and_(TelegramGroup.is_active == True,
+                     TelegramGroup.can_post == True)))
             groups = list(gres.scalars().all())
         else:
             grp = await db.get(TelegramGroup, sched.group_id) if sched.group_id else None
@@ -526,7 +500,7 @@ class Scheduler:
             "sent": sent_ok, "failed": sent_fail,
             "total_groups": len(groups),
         })
-        log.info(f"Sched {sched.id}: {sent_ok}/{len(groups)} groups OK")
+        log.info(f"Sched {sched.id}: {sent_ok}/{len(groups)} OK")
 
 scheduler = Scheduler()
 
@@ -543,8 +517,7 @@ class ControlBot:
     def kb(self):
         return [
             [Button.inline("📊 Status", b"status"), Button.inline("📈 Stats", b"stats")],
-            [Button.inline("✏️ Message", b"setmsg"), Button.inline("👥 Group", b"setgroup")],
-            [Button.inline("⏰ Interval", b"setinterval")],
+            [Button.inline("📢 Broadcast All", b"broadcast"), Button.inline("👥 Groups", b"setgroup")],
             [Button.inline("➕ Add Account", b"addaccount"), Button.inline("🔄 Sync Groups", b"syncgroups")],
             [Button.inline("▶️ Start", b"startauto"), Button.inline("⏸ Pause", b"pause")],
             [Button.inline("⏯ Resume", b"resume"), Button.inline("⏹ Stop", b"stop")],
@@ -571,16 +544,15 @@ class ControlBot:
             res = await db.execute(select(AutomationSchedule))
             scheds = res.scalars().all()
             gcres = await db.execute(select(func.count(TelegramGroup.id)).where(
-                and_(TelegramGroup.is_active == True, TelegramGroup.can_post == True)))  # noqa: E712
+                and_(TelegramGroup.is_active == True, TelegramGroup.can_post == True)))
             group_count = gcres.scalar() or 0
         if not scheds:
-            await self._reply(event, f"{E('status')} <b>No schedules configured.</b>", self.kb()); return
-        lines = [f"{E('status')} <b>Automation Status</b>\n",
-                 f"{E('group')} Active target groups: <b>{group_count}</b>\n"]
+            await self._reply(event, f"{E('status')} <b>No schedules.</b>", self.kb()); return
+        lines = [f"{E('status')} <b>Status</b>\n",
+                 f"{E('group')} Postable groups: <b>{group_count}</b>\n"]
         for s in scheds[:8]:
             mode = "ALL" if s.broadcast_all else "single"
-            lines.append(f"• <b>{esc_html(s.name)}</b> — <code>{s.status}</code> "
-                         f"({s.interval_seconds}s, {mode})")
+            lines.append(f"• <b>{esc_html(s.name)}</b> — <code>{s.status}</code> ({s.interval_seconds}s, {mode})")
         await self._reply(event, "\n".join(lines), self.kb())
 
     async def _stats(self, event):
@@ -605,8 +577,7 @@ class ControlBot:
             scheds = res.scalars().all()
             for s in scheds:
                 s.status = "running"
-                s.next_run_at = datetime.utcnow() + timedelta(
-                    seconds=max(s.interval_seconds or MIN_INTERVAL, MIN_INTERVAL))
+                s.next_run_at = datetime.utcnow()
             await db.commit()
         await self._reply(event, f"{E('rocket')} Started <b>{len(scheds)}</b> schedule(s).", self.kb())
 
@@ -618,7 +589,7 @@ class ControlBot:
             scheds = res.scalars().all()
             for s in scheds: s.status = "paused"
             await db.commit()
-        await self._reply(event, f"{E('pause')} Paused <b>{len(scheds)}</b> schedule(s).", self.kb())
+        await self._reply(event, f"{E('pause')} Paused <b>{len(scheds)}</b>.", self.kb())
 
     async def _resume(self, event):
         await self._cleanup_pending(event.sender_id)
@@ -628,10 +599,9 @@ class ControlBot:
             scheds = res.scalars().all()
             for s in scheds:
                 s.status = "running"
-                s.next_run_at = datetime.utcnow() + timedelta(
-                    seconds=max(s.interval_seconds or MIN_INTERVAL, MIN_INTERVAL))
+                s.next_run_at = datetime.utcnow()
             await db.commit()
-        await self._reply(event, f"{E('play')} Resumed <b>{len(scheds)}</b> schedule(s).", self.kb())
+        await self._reply(event, f"{E('play')} Resumed <b>{len(scheds)}</b>.", self.kb())
 
     async def _stop(self, event):
         await self._cleanup_pending(event.sender_id)
@@ -642,83 +612,73 @@ class ControlBot:
             for s in scheds:
                 s.status = "stopped"; s.next_run_at = None
             await db.commit()
-        await self._reply(event, f"{E('stop')} Stopped <b>{len(scheds)}</b> schedule(s).", self.kb())
+        await self._reply(event, f"{E('stop')} Stopped <b>{len(scheds)}</b>.", self.kb())
 
     async def _show_groups(self, event):
         await self._cleanup_pending(event.sender_id)
         async with AsyncSessionLocal() as db:
             res = await db.execute(select(TelegramGroup).where(
-                TelegramGroup.is_active == True))  # noqa: E712
+                TelegramGroup.is_active == True))
             groups = res.scalars().all()
         if not groups:
-            await self._reply(event, f"{E('group')} No groups configured. Add groups from dashboard first.")
+            await self._reply(event, f"{E('group')} No groups. Run /syncgroups first.")
             return
         rows = [[Button.inline(f"📢 {g.title}", f"grp_{g.id}".encode())] for g in groups[:12]]
-        await self._reply(event, f"{E('group')} <b>Select a group:</b>", rows)
+        await self._reply(event, f"{E('group')} <b>Select group:</b>", rows)
 
-    # ── Add Account flow ───────────────────────────────────────────
+    # ── Add Account flow ────────────────────────────────────────
     async def _add_account_start(self, event):
         uid = event.sender_id
         await self._cleanup_pending(uid)
         self.state.pop(uid, None)
         self.pending_login[uid] = {'step': 'phone'}
         await self._reply(event,
-            f"{E('add')} <b>Add Telegram Account</b>\n\n"
-            f"{E('phone')} Send the <b>phone number with country code</b>\n"
-            f"Example: <code>+919876543210</code>\n\n"
-            f"Send /cancel to abort.")
+            f"{E('add')} <b>Add Account</b>\n\n"
+            f"{E('phone')} Send phone with country code\n"
+            f"Example: <code>+919876543210</code>\n\nSend /cancel to abort.")
 
     async def _add_account_phone(self, event, phone: str):
         uid = event.sender_id
         phone = phone.replace(' ', '').replace('-', '').strip()
         if not phone.startswith('+') or len(phone) < 8 or not phone[1:].isdigit():
-            await self._reply(event,
-                f"{E('lock')} Invalid format. Must start with <b>+</b> and digits only.\n"
-                f"Example: <code>+919876543210</code>")
-            return
+            await self._reply(event, f"{E('lock')} Invalid phone format."); return
         try:
             client = TelegramClient(StringSession(), API_ID, API_HASH)
             await client.connect()
             sent = await client.send_code_request(phone)
-            self.pending_login[uid] = {
-                'step': 'code', 'client': client, 'phone': phone,
-                'phone_code_hash': sent.phone_code_hash,
-            }
+            self.pending_login[uid] = {'step': 'code', 'client': client,
+                                        'phone': phone,
+                                        'phone_code_hash': sent.phone_code_hash}
             await self._reply(event,
-                f"{E('code')} <b>Code sent to</b> <code>{esc_html(phone)}</code>\n\n"
-                f"{E('msg')} Send the code you received on Telegram.\n\n"
-                f"Send /cancel to abort.")
+                f"{E('code')} <b>Code sent</b> to <code>{esc_html(phone)}</code>\n\n"
+                f"Send the code. /cancel to abort.")
         except FloodWaitError as e:
-            await self._reply(event, f"{E('stop')} Too many requests. Try again after <b>{e.seconds}s</b>.")
+            await self._reply(event, f"{E('stop')} Wait <b>{e.seconds}s</b>.")
             await self._cleanup_pending(uid)
         except Exception as e:
-            await self._reply(event, f"{E('lock')} <b>Failed:</b> {esc_html(str(e)[:200])}")
+            await self._reply(event, f"{E('lock')} {esc_html(str(e)[:200])}")
             await self._cleanup_pending(uid)
 
     async def _add_account_code(self, event, code: str):
         uid = event.sender_id
         p = self.pending_login.get(uid)
         if not p or p['step'] != 'code': return
-        code = code.replace(' ', '').replace('-', '').strip()
+        code = code.replace(' ', '').strip()
         if not code.isdigit():
-            await self._reply(event, f"{E('lock')} Code must be digits only."); return
+            await self._reply(event, f"{E('lock')} Digits only."); return
         try:
             await p['client'].sign_in(p['phone'], code, phone_code_hash=p['phone_code_hash'])
             p['session'] = p['client'].session.save()
             p['step'] = 'name'
             await self._reply(event,
-                f"{E('check')} <b>Login successful!</b>\n\n"
-                f"{E('star')} Send a <b>name</b> for this account\n"
-                f"Example: <code>Main</code>\n\n"
-                f"<i>Note: {ACCOUNT_TAG} will be added automatically</i>")
+                f"{E('check')} <b>Login OK!</b>\n\n"
+                f"{E('star')} Send a name for this account\n"
+                f"<i>{ACCOUNT_TAG} will be added automatically</i>")
         except SessionPasswordNeededError:
             p['step'] = 'password'
-            await self._reply(event,
-                f"{E('lock')} <b>2FA password required</b>\n\n"
-                f"{E('msg')} Send your two-factor password.\n\n"
-                f"Send /cancel to abort.")
+            await self._reply(event, f"{E('lock')} <b>2FA password required</b>\n\nSend password.")
         except Exception as e:
-            await self._reply(event, f"{E('lock')} <b>Login failed:</b> {esc_html(str(e)[:200])}")
+            await self._reply(event, f"{E('lock')} {esc_html(str(e)[:200])}")
             await self._cleanup_pending(uid)
 
     async def _add_account_password(self, event, password: str):
@@ -730,11 +690,10 @@ class ControlBot:
             p['session'] = p['client'].session.save()
             p['step'] = 'name'
             await self._reply(event,
-                f"{E('check')} <b>2FA verified!</b>\n\n"
-                f"{E('star')} Send a <b>name</b> for this account:\n"
-                f"<i>Note: {ACCOUNT_TAG} will be added automatically</i>")
+                f"{E('check')} <b>2FA OK!</b>\n\n"
+                f"{E('star')} Send a name:\n<i>{ACCOUNT_TAG} added automatically</i>")
         except Exception as e:
-            await self._reply(event, f"{E('lock')} <b>Wrong password:</b> {esc_html(str(e)[:200])}")
+            await self._reply(event, f"{E('lock')} Wrong password: {esc_html(str(e)[:200])}")
 
     async def _add_account_name(self, event, name: str):
         uid = event.sender_id
@@ -757,17 +716,16 @@ class ControlBot:
             await self._reply(event,
                 f"{E('check')} <b>Account added!</b>\n\n"
                 f"{E('star')} Name: <b>{esc_html(name)}</b>\n"
-                f"{E('sync')} Connecting... groups auto-sync hoga ~{AUTO_SYNC_INTERVAL}s me\n\n"
-                f"Open the dashboard to create a schedule.", self.kb())
+                f"{E('sync')} Groups auto-sync ~{AUTO_SYNC_INTERVAL}s me hoga", self.kb())
         except Exception as e:
-            await self._reply(event, f"{E('lock')} <b>Save failed:</b> {esc_html(str(e)[:200])}")
+            await self._reply(event, f"{E('lock')} Save failed: {esc_html(str(e)[:200])}")
             await self._cleanup_pending(uid)
 
     async def _sync_groups(self, event):
         await self._cleanup_pending(event.sender_id)
         async with AsyncSessionLocal() as db:
             res = await db.execute(select(TelegramAccount).where(
-                TelegramAccount.is_active == True))  # noqa: E712
+                TelegramAccount.is_active == True))
             accs = res.scalars().all()
             total = 0; added = 0
             for acc in accs:
@@ -779,7 +737,8 @@ class ControlBot:
                              TelegramGroup.group_id == d['group_id'])))
                     ex = r2.scalar_one_or_none()
                     if ex:
-                        ex.title = d['title']; ex.can_post = d['can_post']; ex.username = d['username']
+                        ex.title = d['title']; ex.can_post = d['can_post']
+                        ex.username = d['username']
                     else:
                         db.add(TelegramGroup(account_id=acc.id, group_id=d['group_id'],
                                              title=d['title'], username=d['username'],
@@ -788,14 +747,21 @@ class ControlBot:
                     total += 1
             await db.commit()
         await self._reply(event,
-            f"{E('sync')} <b>Sync complete</b>\n\n"
-            f"{E('group')} Total: <b>{total}</b>\n"
-            f"{E('add')} New: <b>{added}</b>", self.kb())
+            f"{E('sync')} <b>Sync done</b>\n\n"
+            f"{E('group')} Total: <b>{total}</b>\n{E('add')} New: <b>{added}</b>", self.kb())
 
-    # ── Bot startup ────────────────────────────────────────────────
+    async def _broadcast_prompt(self, event):
+        await self._cleanup_pending(event.sender_id)
+        self.state[event.sender_id] = {"action": "broadcast_msg"}
+        await self._reply(event,
+            f"{E('send')} <b>Broadcast to ALL groups</b>\n\n"
+            f"Send the message text.\n"
+            f"It will be sent to every active postable group from the first connected account.\n\n"
+            f"Send /cancel to abort.")
+
     async def start(self):
         if not (TELETHON_OK and BOT_TOKEN and API_ID):
-            log.warning("Control bot not started (missing TELEGRAM_BOT_TOKEN or API_ID)")
+            log.warning("Control bot not started (missing token/api)")
             return
         try:
             self.client = TelegramClient("bot_session", API_ID, API_HASH)
@@ -815,8 +781,8 @@ class ControlBot:
             self.state.pop(ev.sender_id, None)
             await ev.reply(
                 f"{E('sparkle')} <b>TG Auto Control</b>\n"
-                f"{E('shield')} <i>Premium Telegram Automation</i>\n\n"
-                f"Choose an action below:", buttons=self.kb(), parse_mode='html')
+                f"{E('shield')} <i>Premium Automation</i>\n\nChoose:",
+                buttons=self.kb(), parse_mode='html')
 
         @c.on(events.NewMessage(pattern='/status'))
         async def _st(ev):
@@ -850,30 +816,16 @@ class ControlBot:
         async def _sg(ev):
             if self.is_admin(ev.sender_id): await self._sync_groups(ev)
 
+        @c.on(events.NewMessage(pattern='/broadcast'))
+        async def _bc(ev):
+            if self.is_admin(ev.sender_id): await self._broadcast_prompt(ev)
+
         @c.on(events.NewMessage(pattern='/cancel'))
         async def _cancel(ev):
             if not self.is_admin(ev.sender_id): return
             await self._cleanup_pending(ev.sender_id)
             self.state.pop(ev.sender_id, None)
             await ev.reply(f"{E('stop')} Cancelled.", parse_mode='html')
-
-        @c.on(events.NewMessage(pattern='/setmessage'))
-        async def _sm(ev):
-            if not self.is_admin(ev.sender_id): return
-            await self._cleanup_pending(ev.sender_id)
-            self.state[ev.sender_id] = {"action": "setmsg"}
-            await ev.reply(f"{E('msg')} Send me the announcement message text.", parse_mode='html')
-
-        @c.on(events.NewMessage(pattern='/setinterval'))
-        async def _si(ev):
-            if not self.is_admin(ev.sender_id): return
-            await self._cleanup_pending(ev.sender_id)
-            self.state[ev.sender_id] = {"action": "setinterval"}
-            await ev.reply(f"{E('clock')} Send interval in seconds (min {MIN_INTERVAL}).", parse_mode='html')
-
-        @c.on(events.NewMessage(pattern='/setgroup'))
-        async def _sg2(ev):
-            if self.is_admin(ev.sender_id): await self._show_groups(ev)
 
         @c.on(events.CallbackQuery())
         async def _cb(ev):
@@ -888,27 +840,15 @@ class ControlBot:
             elif data == "stop": await self._stop(ev)
             elif data == "addaccount": await self._add_account_start(ev)
             elif data == "syncgroups": await self._sync_groups(ev)
-            elif data == "setmsg":
-                await self._cleanup_pending(ev.sender_id)
-                self.state[ev.sender_id] = {"action": "setmsg"}
-                await ev.respond(f"{E('msg')} Send me the announcement message text.", parse_mode='html')
-            elif data == "setinterval":
-                await self._cleanup_pending(ev.sender_id)
-                self.state[ev.sender_id] = {"action": "setinterval"}
-                await ev.respond(f"{E('clock')} Send interval in seconds (min {MIN_INTERVAL}).", parse_mode='html')
+            elif data == "broadcast": await self._broadcast_prompt(ev)
             elif data == "setgroup": await self._show_groups(ev)
-            elif data.startswith("grp_"):
-                gid = int(data.split("_", 1)[1])
-                self.state[ev.sender_id] = {"action": "setgroup_done", "group_id": gid}
-                await ev.respond(f"{E('check')} Group selected. Use the dashboard to bind it to a schedule.", parse_mode='html')
             await ev.answer()
 
         @c.on(events.NewMessage())
         async def _msg(ev):
             if not self.is_admin(ev.sender_id): return
             text = (ev.text or '').strip()
-            if not text: return
-            if text.startswith('/'): return
+            if not text or text.startswith('/'): return
 
             p = self.pending_login.get(ev.sender_id)
             if p:
@@ -920,25 +860,45 @@ class ControlBot:
 
             st = self.state.pop(ev.sender_id, None)
             if not st: return
-            if st['action'] == 'setmsg':
+            if st['action'] == 'broadcast_msg':
                 async with AsyncSessionLocal() as db:
-                    tpl = MessageTemplate(name="Bot-configured", content=text)
-                    db.add(tpl); await db.commit()
-                await ev.reply(f"{E('check')} Message saved ({len(text)} chars).", parse_mode='html')
-            elif st['action'] == 'setinterval':
-                try:
-                    n = int(text.strip())
-                    if n < MIN_INTERVAL:
-                        await ev.reply(f"{E('lock')} Minimum interval is {MIN_INTERVAL}s.", parse_mode='html')
-                    else:
-                        await ev.reply(f"{E('check')} Interval recorded as {n}s. Apply via dashboard.", parse_mode='html')
-                except ValueError:
-                    await ev.reply(f"{E('lock')} Not a number.", parse_mode='html')
+                    res = await db.execute(select(TelegramAccount).where(
+                        TelegramAccount.is_active == True))
+                    acc = res.scalars().first()
+                    if not acc:
+                        await ev.reply(f"{E('lock')} No connected account.", parse_mode='html'); return
+                    gres = await db.execute(select(TelegramGroup).where(
+                        and_(TelegramGroup.is_active == True,
+                             TelegramGroup.can_post == True)))
+                    groups = list(gres.scalars().all())
+                    if not groups:
+                        await ev.reply(f"{E('lock')} No postable groups.", parse_mode='html'); return
+                    ok = 0; fail = 0
+                    for g in groups:
+                        try:
+                            await tg_manager.send(acc.id, g.group_id, text)
+                            db.add(MessageDeliveryLog(
+                                schedule_id=None, account_id=acc.id,
+                                group_id=g.id, group_title=g.title,
+                                message_preview=text[:200], result="success"))
+                            ok += 1
+                        except Exception as e:
+                            db.add(MessageDeliveryLog(
+                                schedule_id=None, account_id=acc.id,
+                                group_id=g.id, group_title=g.title,
+                                message_preview=text[:200], result="failed",
+                                error=str(e)[:500]))
+                            fail += 1
+                    await db.commit()
+                    await ev.reply(
+                        f"{E('check')} <b>Broadcast done</b>\n\n"
+                        f"{E('send')} Sent: <b>{ok}</b>\n{E('stop')} Failed: <b>{fail}</b>",
+                        parse_mode='html')
 
 control_bot = ControlBot()
 
 # ─── FastAPI App ──────────────────────────────────────────────────────
-app = FastAPI(title="TG Auto Control", version="1.1.0")
+app = FastAPI(title="TG Auto Control", version="1.2.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
@@ -969,21 +929,26 @@ class TemplateIn(BaseModel):
 class ScheduleIn(BaseModel):
     name: str
     account_id: int
-    group_id: Optional[int] = None          # optional (broadcast_all=True me null ho sakta)
+    group_id: Optional[int] = None
     template_id: Optional[int] = None
     message_text: Optional[str] = None
     interval_seconds: int = 60
     start_date: Optional[str] = None
     end_date: Optional[str] = None
     timezone: str = "UTC"
-    broadcast_all: bool = True              # default: saare groups
+    broadcast_all: bool = True
+
+class BroadcastNowIn(BaseModel):
+    account_id: int
+    message: str = ""
+    template_id: Optional[int] = None
 
 @app.on_event("startup")
 async def _startup():
     await init_db()
     async with AsyncSessionLocal() as db:
         res = await db.execute(select(TelegramAccount).where(
-            TelegramAccount.is_active == True))  # noqa: E712
+            TelegramAccount.is_active == True))
         ids = [a.id for a in res.scalars().all()]
     for aid in ids:
         asyncio.create_task(tg_manager.connect_account(aid))
@@ -1008,7 +973,7 @@ async def root():
 async def login(data: LoginIn, request: Request, response: Response,
                 db: AsyncSession = Depends(get_db)):
     ip = request.client.host if request.client else "unknown"
-    if not rate_ok(ip): raise HTTPException(429, "Too many attempts. Try later.")
+    if not rate_ok(ip): raise HTTPException(429, "Too many attempts")
     res = await db.execute(select(AdminUser).where(AdminUser.username == data.username))
     user = res.scalar_one_or_none()
     if not user or not pwd_ctx.verify(data.password, user.password_hash):
@@ -1042,16 +1007,17 @@ async def stats(user: AdminUser = Depends(get_current_user), db: AsyncSession = 
         AutomationSchedule.status == "stopped"))).scalar() or 0
     total_sched = (await db.execute(select(func.count(AutomationSchedule.id)))).scalar() or 0
     accs = (await db.execute(select(func.count(TelegramAccount.id)).where(
-        TelegramAccount.is_active == True))).scalar() or 0   # noqa: E712
+        TelegramAccount.is_active == True))).scalar() or 0
     grps = (await db.execute(select(func.count(TelegramGroup.id)).where(
-        TelegramGroup.is_active == True))).scalar() or 0     # noqa: E712
-    grps_postable = (await db.execute(select(func.count(TelegramGroup.id)).where(
-        and_(TelegramGroup.is_active == True, TelegramGroup.can_post == True)))).scalar() or 0  # noqa: E712
+        TelegramGroup.is_active == True))).scalar() or 0
+    postable = (await db.execute(select(func.count(TelegramGroup.id)).where(
+        and_(TelegramGroup.is_active == True,
+             TelegramGroup.can_post == True)))).scalar() or 0
     return {"total_messages": total, "success": succ, "failed": fail,
             "active_schedules": act, "paused_schedules": paused,
             "stopped_schedules": stopped, "total_schedules": total_sched,
             "connected_accounts": accs, "total_groups": grps,
-            "postable_groups": grps_postable,
+            "postable_groups": postable,
             "uptime_seconds": int((datetime.utcnow() - APP_START).total_seconds()),
             "emergency_stop": scheduler.emergency_stop,
             "auto_sync_interval": AUTO_SYNC_INTERVAL}
@@ -1110,31 +1076,11 @@ async def delete_group(gid: int, user: AdminUser = Depends(get_current_user),
     if not g: raise HTTPException(404, "Not found")
     await db.delete(g); await db.commit(); return {"ok": True}
 
-@app.post("/api/groups/sync/{aid}")
-async def sync_groups(aid: int, user: AdminUser = Depends(get_current_user),
-                      db: AsyncSession = Depends(get_db)):
-    if aid not in tg_manager.clients: raise HTTPException(400, "Account not connected")
-    dialogs = await tg_manager.dialogs(aid)
-    added = 0
-    for d in dialogs:
-        res = await db.execute(select(TelegramGroup).where(
-            and_(TelegramGroup.account_id == aid, TelegramGroup.group_id == d["group_id"])))
-        ex = res.scalar_one_or_none()
-        if ex:
-            ex.title = d["title"]; ex.can_post = d["can_post"]; ex.username = d["username"]
-        else:
-            db.add(TelegramGroup(account_id=aid, group_id=d["group_id"],
-                                 title=d["title"], username=d["username"], can_post=d["can_post"]))
-            added += 1
-    await db.commit()
-    return {"ok": True, "total": len(dialogs), "added": added}
-
 @app.post("/api/groups/sync-all")
 async def sync_all_groups(user: AdminUser = Depends(get_current_user),
                           db: AsyncSession = Depends(get_db)):
-    """Manual trigger to sync groups of all active accounts."""
     res = await db.execute(select(TelegramAccount).where(
-        TelegramAccount.is_active == True))  # noqa: E712
+        TelegramAccount.is_active == True))
     total = 0; added = 0
     for acc in res.scalars().all():
         if acc.id not in tg_manager.clients: continue
@@ -1156,12 +1102,75 @@ async def sync_all_groups(user: AdminUser = Depends(get_current_user),
     await ws_manager.broadcast({"type": "groups_synced", "added": added, "total": total})
     return {"ok": True, "total": total, "added": added}
 
+# ─── Broadcast Now (ONE-CLICK TO ALL GROUPS) ──────────────────────────
+@app.post("/api/broadcast/send-now")
+async def broadcast_send_now(data: BroadcastNowIn,
+                              user: AdminUser = Depends(get_current_user),
+                              db: AsyncSession = Depends(get_db)):
+    if scheduler.emergency_stop:
+        raise HTTPException(400, "Emergency stop active")
+    acc = await db.get(TelegramAccount, data.account_id)
+    if not acc or not acc.is_active or data.account_id not in tg_manager.clients:
+        raise HTTPException(400, "Account not connected")
+
+    text = (data.message or "").strip()
+    if not text and data.template_id:
+        tpl = await db.get(MessageTemplate, data.template_id)
+        if tpl: text = tpl.content
+    if not text:
+        raise HTTPException(400, "Message empty")
+
+    gres = await db.execute(select(TelegramGroup).where(
+        and_(TelegramGroup.is_active == True,
+             TelegramGroup.can_post == True)))
+    groups = list(gres.scalars().all())
+    if not groups:
+        raise HTTPException(400, "No postable groups")
+
+    sent_ok = 0; sent_fail = 0
+    now = datetime.utcnow()
+    for group in groups:
+        try:
+            await tg_manager.send(data.account_id, group.group_id, text)
+            db.add(MessageDeliveryLog(
+                schedule_id=None, account_id=data.account_id,
+                group_id=group.id, group_title=group.title,
+                message_preview=text[:200], result="success"))
+            group.last_activity = now
+            sent_ok += 1
+        except Exception as e:
+            err = str(e)[:500]
+            db.add(MessageDeliveryLog(
+                schedule_id=None, account_id=data.account_id,
+                group_id=group.id, group_title=group.title,
+                message_preview=text[:200], result="failed", error=err))
+            sent_fail += 1
+    await db.commit()
+    await ws_manager.broadcast({
+        "type": "delivery", "schedule_id": None,
+        "sent": sent_ok, "failed": sent_fail, "total_groups": len(groups),
+    })
+    return {"ok": True, "sent": sent_ok, "failed": sent_fail,
+            "total_groups": len(groups)}
+
+@app.get("/api/broadcast/preview")
+async def broadcast_preview(user: AdminUser = Depends(get_current_user),
+                             db: AsyncSession = Depends(get_db)):
+    gres = await db.execute(select(TelegramGroup).where(
+        and_(TelegramGroup.is_active == True,
+             TelegramGroup.can_post == True)))
+    groups = list(gres.scalars().all())
+    return {"total": len(groups),
+            "groups": [{"id": g.id, "title": g.title} for g in groups]}
+
+# ─── Templates ────────────────────────────────────────────────────────
 @app.get("/api/templates")
 async def list_templates(user: AdminUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     res = await db.execute(select(MessageTemplate).order_by(desc(MessageTemplate.updated_at)))
     return [{"id": t.id, "name": t.name, "content": t.content, "is_draft": t.is_draft,
              "created_at": t.created_at.isoformat() if t.created_at else None,
-             "updated_at": t.updated_at.isoformat() if t.updated_at else None} for t in res.scalars().all()]
+             "updated_at": t.updated_at.isoformat() if t.updated_at else None}
+            for t in res.scalars().all()]
 
 @app.post("/api/templates")
 async def create_template(data: TemplateIn, user: AdminUser = Depends(get_current_user),
@@ -1186,6 +1195,7 @@ async def delete_template(tid: int, user: AdminUser = Depends(get_current_user),
     if not t: raise HTTPException(404, "Not found")
     await db.delete(t); await db.commit(); return {"ok": True}
 
+# ─── Schedules ────────────────────────────────────────────────────────
 def _sdict(s, group_title=None):
     return {"id": s.id, "name": s.name, "account_id": s.account_id,
             "group_id": s.group_id, "template_id": s.template_id,
@@ -1230,7 +1240,7 @@ async def update_schedule(sid: int, data: ScheduleIn,
     s = await db.get(AutomationSchedule, sid)
     if not s: raise HTTPException(404, "Not found")
     if data.interval_seconds < MIN_INTERVAL:
-        raise HTTPException(400, f"Interval must be ≥ {MIN_INTERVAL}s")
+        raise HTTPException(400, f"Interval ≥ {MIN_INTERVAL}s")
     s.name = data.name; s.account_id = data.account_id; s.group_id = data.group_id
     s.template_id = data.template_id; s.message_text = data.message_text
     s.interval_seconds = max(data.interval_seconds, MIN_INTERVAL)
@@ -1253,6 +1263,7 @@ async def schedule_action(sid: int, action: str,
                           db: AsyncSession = Depends(get_db)):
     s = await db.get(AutomationSchedule, sid)
     if not s: raise HTTPException(404, "Not found")
+
     if action == "start":
         if scheduler.emergency_stop: raise HTTPException(400, "Emergency stop active")
         acc = await db.get(TelegramAccount, s.account_id) if s.account_id else None
@@ -1263,24 +1274,20 @@ async def schedule_action(sid: int, action: str,
             tpl = await db.get(MessageTemplate, s.template_id)
             if tpl: text = tpl.content
         if not text: raise HTTPException(400, "Message empty")
-
         if s.broadcast_all:
             cres = await db.execute(select(func.count(TelegramGroup.id)).where(
-                and_(TelegramGroup.is_active == True, TelegramGroup.can_post == True)))  # noqa: E712
+                and_(TelegramGroup.is_active == True, TelegramGroup.can_post == True)))
             if (cres.scalar() or 0) == 0:
-                raise HTTPException(400, "No active postable groups. Run sync first.")
+                raise HTTPException(400, "No active postable groups. Sync first.")
         else:
             grp = await db.get(TelegramGroup, s.group_id) if s.group_id else None
             if not grp: raise HTTPException(400, "Group not configured")
-
         s.status = "running"
-        s.next_run_at = datetime.utcnow() + timedelta(
-            seconds=max(s.interval_seconds, MIN_INTERVAL))
+        s.next_run_at = datetime.utcnow()   # immediate first send
     elif action == "pause": s.status = "paused"
     elif action == "resume":
         s.status = "running"
-        s.next_run_at = datetime.utcnow() + timedelta(
-            seconds=max(s.interval_seconds, MIN_INTERVAL))
+        s.next_run_at = datetime.utcnow()   # immediate send
     elif action == "stop":
         s.status = "stopped"; s.next_run_at = None
     else: raise HTTPException(400, "Invalid action")
@@ -1288,17 +1295,15 @@ async def schedule_action(sid: int, action: str,
     await ws_manager.broadcast({"type": "schedule_update", "id": s.id, "status": s.status})
     return _sdict(s)
 
-# ─── Global Start All / Stop All ──────────────────────────────────────
+# ─── Bulk ─────────────────────────────────────────────────────────────
 @app.post("/api/automation/start-all")
 async def automation_start_all(user: AdminUser = Depends(get_current_user),
                                 db: AsyncSession = Depends(get_db)):
     if scheduler.emergency_stop:
-        raise HTTPException(400, "Emergency stop is active. Clear it first.")
-
+        raise HTTPException(400, "Emergency stop active")
     cres = await db.execute(select(func.count(TelegramGroup.id)).where(
-        and_(TelegramGroup.is_active == True, TelegramGroup.can_post == True)))  # noqa: E712
+        and_(TelegramGroup.is_active == True, TelegramGroup.can_post == True)))
     active_groups = cres.scalar() or 0
-
     res = await db.execute(select(AutomationSchedule).where(
         AutomationSchedule.status != "running"))
     scheds = res.scalars().all()
@@ -1315,11 +1320,9 @@ async def automation_start_all(user: AdminUser = Depends(get_current_user),
             skipped += 1; continue
         if not s.broadcast_all:
             grp = await db.get(TelegramGroup, s.group_id) if s.group_id else None
-            if not grp:
-                skipped += 1; continue
+            if not grp: skipped += 1; continue
         s.status = "running"
-        s.next_run_at = datetime.utcnow() + timedelta(
-            seconds=max(s.interval_seconds, MIN_INTERVAL))
+        s.next_run_at = datetime.utcnow()
         started += 1
     await db.commit()
     await ws_manager.broadcast({"type": "bulk_update", "action": "start", "count": started})
